@@ -1,5 +1,7 @@
 # New York sales tax workbook
 
+Version 1
+
 What it does: the New York sales and use tax return for part-quarterly
 (monthly) filers, NY Sales Tax Workbook - BLANK.xlsx, one workbook a
 quarter. Each month takes five reports, pasted whole at A1 on that

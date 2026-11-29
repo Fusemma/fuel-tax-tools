@@ -1,5 +1,7 @@
 # File reorg
 
+Version 1
+
 What it does: maps a shared drive before a reorg. ListShareFolders.bas
 writes a share's folder tree to a text file on the desktop (names only,
 never opens a file).

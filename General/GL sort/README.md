@@ -1,5 +1,7 @@
 # GL sort
 
+Version 1
+
 What it does: two Excel macros in GLSort.bas for the month-end general
 ledger. SortGL pulls the AP rows whose document number says ORD, or whose
 description says BANK or MISC, below a gap, one group per keyword, and

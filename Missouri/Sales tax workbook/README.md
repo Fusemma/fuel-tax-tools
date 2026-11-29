@@ -1,5 +1,7 @@
 # Missouri use tax workbook
 
+Version 1
+
 What it does: the quarterly Missouri use tax worksheet, MO Use Tax
 Workbook - BLANK.xlsx. Paste the month's TERSE sales report and AR sales
 taxes by county report on their tabs and the RECAP tab adds up the

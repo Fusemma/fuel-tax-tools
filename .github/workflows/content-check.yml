@@ -10,6 +10,11 @@
 # content_check.py says exactly what is read. The word lists are the
 # repository secrets BLOCKED_WORDS and ALLOWED_PHRASES, one entry per
 # line. The ruleset on main requires this check.
+#
+# Also fails if a tool's version number isn't the same in its README,
+# its macros, its workbooks and the table in the top README, or if a
+# pull request changes a tool without adding one to its version.
+# version_check.py says exactly what is read.
 name: content-check
 
 on:
@@ -38,6 +43,19 @@ jobs:
 
       - name: Test the check itself
         run: python .github/scripts/test_content_check.py
+
+      - name: Test the version check
+        run: python .github/scripts/test_version_check.py
+
+      - name: Every tool shows one version, and a changed tool adds one
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            python .github/scripts/version_check.py . HEAD^1
+          else
+            python .github/scripts/version_check.py .
+          fi
 
       - name: Gather every commit message and the pull request's text
         env:

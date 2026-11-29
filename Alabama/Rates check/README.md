@@ -1,5 +1,7 @@
 # Alabama rates check
 
+Version 1
+
 What it does: an Excel macro (ALRates.bas) that reads the state's monthly
 taxrates.csv, the big file with the whole history, and shows which of the
 local rates you watch changed going into this month and into next month.

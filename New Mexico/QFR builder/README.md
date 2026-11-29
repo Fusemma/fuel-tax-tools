@@ -1,5 +1,7 @@
 # New Mexico QFR builder
 
+Version 1
+
 What it does: an Excel macro (NMQFR.bas) that turns the NON-EXCISE
 purchase report for New Mexico into rows for NMED's quarterly fuel report
 upload template (CTFP-ARCS, Liquids tab): an Upload sheet in the

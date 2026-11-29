@@ -1,5 +1,7 @@
 # Georgia refunds, the MF-12 mailer
 
+Version 1
+
 An Excel macro for the GA tracking workbook that builds each supplier's
 MF-12 packet from Refunds Due and makes an Outlook draft to send it.
 

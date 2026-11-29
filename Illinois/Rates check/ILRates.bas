@@ -1,3 +1,4 @@
+' Version 1
 ' Illinois rates check: what changed in the state's sales tax rates since the last files loaded.
 '
 ' The Illinois Department of Revenue posts every city's and county's sales tax rates as plain

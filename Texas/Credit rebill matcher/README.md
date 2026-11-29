@@ -1,5 +1,7 @@
 # Credit rebill matcher
 
+Version 1
+
 What it does: an Excel macro (CreditRebillMatcher.bas) for the Texas
 file. Texas rejects negative lines, so it pulls every credit and rebill
 that net to zero on the same BOL out of the order list and leaves the

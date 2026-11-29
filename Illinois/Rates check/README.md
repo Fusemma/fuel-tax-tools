@@ -1,5 +1,7 @@
 # Illinois rates check
 
+Version 1
+
 What it does: an Excel macro (ILRates.bas) that reads the two machine
 readable rate files the Department of Revenue posts (ordmache-current.txt
 and ordmacha-current.txt) and shows which rates you watch changed since
