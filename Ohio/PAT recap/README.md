@@ -1,6 +1,6 @@
 # Ohio PAT recap
 
-Version 1
+Version 2
 
 ## What it does
 
@@ -28,8 +28,8 @@ CHECKS lists every check, one row each.
   empty yellow row, with its return line. The codes are text, so one like
   87E10 shows as typed. A product that isn't on the list turns the light
   red and says which row.
-- AP in price, per AP only turns red when it is $1.00 or more off the In
-  price lines, either way.
+- AP in price, per AP only turns red when it is more than $1.00 off the
+  In price lines, either way.
 - Each category rounds to whole dollars before the EFT AMOUNT adds them.
 - Take empty rows out with Tidy up, not by deleting whole rows.
 

@@ -1,6 +1,6 @@
 # Georgia sales tax workbook
 
-Version 1
+Version 2
 
 The monthly Georgia sales tax returns, off-road and on-road, in one
 workbook. You paste in the month's two reports. Every county's rate comes
@@ -40,6 +40,12 @@ return uses the state's. It also flags a county with no state code, a
 code with no rate for the month, rates loaded for the wrong quarter, rows
 left from another month under the paste, stale orders, untaxed fuel with
 no exemption, and gallons or sales that didn't land on a return.
+
+Each month you type the collected A/R GL on RECAP, in D6. Beside it, E6
+adds up the AR report's tax. REVIEW flags the two when they're more than
+$1.00 apart, and flags D6 left empty or 0 once the reports are pasted.
+The A/P GL in D7 stays typed only: Georgia has no purchase report to
+pull it from.
 
 An AR line whose tax name says neither OFF ROAD nor ON ROAD still goes on
 a return. Its Tax Rate says which: the county's total rate is off-road,
