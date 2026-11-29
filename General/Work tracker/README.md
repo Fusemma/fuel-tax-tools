@@ -1,5 +1,7 @@
 # Work tracker
 
+Version 1
+
 What it does: an Excel macro (Tracker.bas) that keeps everything you're
 tracking in one list. You add a thing with one line of plain words, like
 "call Huntsville back 11/17 9am" or "GA refund mailer monthly on the 5th",

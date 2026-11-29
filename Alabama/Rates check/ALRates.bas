@@ -1,3 +1,4 @@
+' Version 1
 ' Alabama rates check: what changes in the state's local rates, by the month it starts.
 '
 ' The Alabama DOR posts every city and county sales, use, lodgings and rental rate in one

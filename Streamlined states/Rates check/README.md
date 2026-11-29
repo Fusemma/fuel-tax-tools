@@ -1,5 +1,7 @@
 # Streamlined rates check
 
+Version 1
+
 What it does: one Excel macro (SSTRates.bas) for every Streamlined state;
 you keep one workbook per state (Ohio, Washington, Nebraska, Oklahoma),
 and each shows what changed in that state's sales tax rates since its last

@@ -1,3 +1,4 @@
+' Version 1
 ' GA refunds, the worker: the three buttons, and everything with folders, files and Outlook;
 ' it draws CHECK, ENTRY and HOW TO. GARefundsReader reads the tabs. The HOW TO tab has the
 ' steps. Each packet and each email is worked on its own, so one problem holds only its own;

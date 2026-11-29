@@ -1,3 +1,4 @@
+' Version 1
 ' Streamlined rates check: what changed in one state's sales tax rates since the last file.
 '
 ' One macro for every Streamlined state. You keep one workbook per state, each with this

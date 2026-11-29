@@ -1,3 +1,4 @@
+' Version 1
 ' Tracker: everything you're tracking in one list.
 ' To install, in a blank workbook: Alt F11, Insert, Module, then Ctrl A and Ctrl V to paste all of
 ' this in. Run TrackerSetup (Alt F8) and save it as a macro workbook (.xlsm). To update, open this
