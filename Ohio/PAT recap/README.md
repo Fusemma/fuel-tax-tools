@@ -1,5 +1,7 @@
 # Ohio PAT recap
 
+Version 1
+
 ## What it does
 
 The quarterly Ohio PAT (Petroleum Activity Tax) recap in one workbook. A
@@ -11,6 +13,8 @@ CHECKS lists every check, one row each.
 - The light at the top of QTR RECAP says All clear in green, or LOOK in
   red with how many checks to look at and what to do first. Nothing pops
   up. CHECKS shows the rest.
+- Each month tab shows its own Paying on Quarter return in K4, the way
+  QTR RECAP does for the quarter.
 - What you type is yellow. Everything else is a formula.
 - Two buttons come on the workbook: Add row puts one more empty row at the
   bottom of the section you're in, and Tidy up takes out the empty rows.
@@ -34,7 +38,8 @@ CHECKS lists every check, one row each.
 Download OH PAT Recap.xlsm and keep it in a folder. If Excel blocks the
 macros, close it, right-click the file, Properties, tick Unblock, OK, and
 open it again. A new version comes as a new OH PAT Recap.xlsm; start the
-next quarter in it.
+next quarter in it. The version you have is in small gray type in QTR
+RECAP A3.
 
 ## Each quarter
 
