@@ -1,6 +1,6 @@
 # New York sales tax workbook
 
-Version 1
+Version 2
 
 What it does: the New York sales and use tax return for part-quarterly
 (monthly) filers, NY Sales Tax Workbook - BLANK.xlsx, one workbook a
@@ -20,8 +20,10 @@ past the gray columns or has dates outside the month; when the gray
 columns are gone after a whole-sheet paste; when a cell shows an error
 like #N/A; when a product type, tax name, exemption, county or rate
 isn't on LISTS; when an order with a minus line doesn't cancel out;
-when the TERSE and AR tax disagree; and when the recap is $1.00 or
-more off. Plain formulas, no macro, any Excel from 2010 on.
+when the TERSE and AR tax disagree; when Collected A/R GL or Pd thru
+A/P is empty or more than $1.00 off the reports' amount beside it; and
+when the recap is $1.00 or more off. Plain formulas, no macro, any
+Excel from 2010 on.
 
 Setup: download NY Sales Tax Workbook - BLANK.xlsx and save a copy for
 the quarter. Type the quarter's first day in C8 on MAIN, like 9/1/2026
@@ -29,11 +31,12 @@ for September to November. The how-to is on MAIN beside the light.
 
 Each month: run the five reports for New York for the month and paste
 each on its tab, the way MAIN says. On the month's RECAP, type
-Collected A/R GL in E6, and if an order crosses months, its order
-number in H18. Type the other yellow lines when they come up. When the
-light is green, file from the month's two return tabs: ST-809, FR and
-Local (the FR starts at row 25, the Local at row 67), and ST-810 and
-Calculate (the Calculate starts at row 13).
+Collected A/R GL in E6 and Pd thru A/P in E7, as a minus amount, and
+if an order crosses months, its order number in H18. What the reports
+say sits beside them, in H8 and H10. Type the other yellow lines when
+they come up. When the light is green, file from the month's two
+return tabs: ST-809, FR and Local (the FR starts at row 25, the Local
+at row 67), and ST-810 and Calculate (the Calculate starts at row 13).
 
 Open:
 - Rates are from Publication 718-F, effective September 1, 2026. When

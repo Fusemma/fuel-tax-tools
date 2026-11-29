@@ -1,6 +1,6 @@
 # Virginia ST-1 worksheet
 
-Version 1
+Version 2
 
 The monthly Virginia ST-1 sales and use tax return from two pasted
 reports. Paste the TERSE report and the AR sales tax by county report,
@@ -28,7 +28,8 @@ check 12's order list each fill themselves in from one formula.
    passes. LOOK says how many checks to look at: open CHECKS, and each
    LOOK line says what to do.
 6. Type the recap's yellow cells on the RECAP tab. Collected is the AR
-   GL amount.
+   GL amount: type it in E4. F4 beside it is the AR report's Tax Paid,
+   and check 16 says LOOK when the two are more than 1.00 apart.
 7. On the eForms site, open ENTRY. For each line, pick the locality in
    Select Locality and type its Gross general sales and Exempt sales and
    deductions, the green cells. Only localities with sales show, in the
@@ -59,7 +60,7 @@ One legend line under the light on ST-1.
   sales, the state's rate from its January 2026 rate file, and the rate
   the marks add up to. The regions table at the top right gives ST-1
   lines 10A to 10D and 12A.
-- **CHECKS:** 15 checks, the product type table (each type's Fuel and
+- **CHECKS:** 16 checks, the product type table (each type's Fuel and
   whether it counts in sales), and the list of orders check 12 finds off
   (row 131, folded away; one formula in A133 fills it in).
 - **TERSE** and **AR-SALES-TAX-BY-CNTY:** the paste tabs.
@@ -74,7 +75,8 @@ DSL Return.
 |---|---|
 | Account number | type it, under the title |
 | Collected | type it: the AR GL amount |
-| Paid Thru AP | type it |
+| AR Tax Paid, beside Collected | the AR report's Tax Paid lines added up; check 16 says LOOK when Collected is more than 1.00 off it |
+| Paid Thru AP | type it; no report here to check it against |
 | (subtotal) | Collected plus Paid Thru AP |
 | Paid on DSL Return | ST-1 line 18, or the site's total typed to its right when the two differ |
 | (subtotal) | the subtotal above plus Paid on DSL Return |
@@ -128,6 +130,10 @@ says otherwise.
     box above row 1, which clears them. It can't catch a re-paste that
     lost only its last lines: the old lines left under the report are
     then exactly the lines it dropped, so no line repeats.
+16. Collected on RECAP is within 1.00 of the AR report's Tax Paid beside
+    it: 1.00 off is OK, 1.01 off is LOOK. It is LOOK too when both reports
+    are pasted and Collected is empty. The On LOOK words say how far off
+    and which way, and what to check.
 
 ## Check 12, order by order
 
