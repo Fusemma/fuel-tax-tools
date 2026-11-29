@@ -30,6 +30,8 @@ CHECKS lists every check, one row each.
   red and says which row.
 - AP in price, per AP only turns red when it is more than $1.00 off the
   In price lines, either way.
+- Collected and Paid through AP are typed from the GL. No report is
+  pasted here, so there's nothing beside them to check them against.
 - Each category rounds to whole dollars before the EFT AMOUNT adds them.
 - Take empty rows out with Tidy up, not by deleting whole rows.
 
