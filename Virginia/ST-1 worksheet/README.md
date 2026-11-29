@@ -1,5 +1,7 @@
 # Virginia ST-1 worksheet
 
+Version 1
+
 The monthly Virginia ST-1 sales and use tax return from two pasted
 reports. Paste the TERSE report and the AR sales tax by county report,
 once each, as downloaded. The ST-1 tab fills in the return, ST-1R&B fills

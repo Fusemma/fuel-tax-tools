@@ -1,5 +1,7 @@
 # Dyed waivers
 
+Version 1
+
 What it does: one workbook, Dyed Waivers.xlsx, that shows where every
 state stands on dyed diesel on the road, as of Nov 3, 2026. Federal
 comes first, then one row per state read so far, A to Z: whether dyed on
