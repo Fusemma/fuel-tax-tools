@@ -1,5 +1,7 @@
 # Sales tax recon
 
+Version 1
+
 What it does: an Excel macro (SalesTaxRecon.bas) that reconciles the
 TERSE report against the AR sales report. Paste the two reports onto
 their own tabs, run CompareReports, and it shows only what does not agree.

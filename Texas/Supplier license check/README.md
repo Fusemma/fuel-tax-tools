@@ -1,5 +1,7 @@
 # Supplier license check
 
+Version 1
+
 What it does: an Excel macro (SupplierLicenseCheck.bas) for a Texas
 file that may only hold sellers licensed as a supplier. It reads the
 state's list of licensed fuels taxpayers and moves each line whose

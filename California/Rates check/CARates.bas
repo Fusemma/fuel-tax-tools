@@ -1,3 +1,4 @@
+' Version 1
 ' California rates check: shows what changed in the state's city and county sales and use
 ' tax rates each quarter, from the CDTFA's rates spreadsheet.
 '

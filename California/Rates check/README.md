@@ -1,5 +1,7 @@
 # California rates check
 
+Version 1
+
 What it does: an Excel macro (CARates.bas) that reads the CDTFA's
 quarterly rates spreadsheet and shows what changed in the city and county
 sales and use tax rates. It makes its own How to use tab.

@@ -1,3 +1,4 @@
+' Version 1
 ' Two macros for the month end GL.
 '
 ' SortGL is for the AP GL. It sorts the sheet into groups by keyword.

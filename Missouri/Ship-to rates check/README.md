@@ -1,5 +1,7 @@
 # Missouri ship-to rates check
 
+Version 1
+
 What it does: an Access database (MORatesCheck.bas) that loads the DOR's
 quarterly boundary and total-rate files, keeps the last two quarters,
 re-matches every ship-to against the boundary file, and shows where the
