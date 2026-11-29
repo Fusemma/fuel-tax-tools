@@ -1,5 +1,7 @@
 # State info
 
+Version 1
+
 What it does: one workbook (State Info.xlsx) in place of the three old
 state workbooks: one list per kind of info (states, returns, licenses,
 rates, contacts, tax setups), every row tied to a state by its
