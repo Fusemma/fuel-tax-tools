@@ -1,14 +1,21 @@
-' Version 1
+' Version 2
 ' GA refunds, the worker: the three buttons, and everything with folders, files and Outlook;
 ' it draws CHECK, ENTRY and HOW TO. GARefundsReader reads the tabs. The HOW TO tab has the
-' steps. Each packet and each email is worked on its own, so one problem holds only its own;
-' it never sends an email, deletes a file or writes over one.
+' steps. Every button works every open month at once. Each packet and each email is worked on
+' its own, so one problem holds only its own; it never sends an email, deletes a file or
+' writes over one.
 
 Option Explicit
 
 Private Const BIG_EMAIL_MB As Double = 20      ' a draft bigger than this gets a warning on CHECK
 Private Const TAG_FILE As String = "packet.txt"   ' in each packet folder: whose packet it is
-Private Const MARKS_SHEET As String = "Keyed marks"   ' hidden: Keyed x's of a month ENTRY isn't showing
+Private Const VERSION_TEXT As String = "Version 2"    ' on HOW TO, small and gray
+Private Const MARKS_SHEET As String = "Keyed marks"   ' hidden: Keyed x's the last version kept, each put back when its load shows
+Private Const OMIT_SHEET As String = "Omit marks"     ' hidden: the packets left out with an x in Omit on CHECK
+Private Const OMIT_WORDS As String = "Omitted: clear the x on CHECK to bring it back"
+' CHECK's Files list. Omit is first, for his x; the x's are read back by these words.
+Private Const FILES_HEADS As String = "Omit|Packet|Month|Loads|MF-12s|Invoices|Folder"
+Private Const KEY_COL As Long = 8                     ' on CHECK, hidden: each Files list line's packet, for its Omit x
 ' ENTRY's columns, in the portal's order. Keyed is first: the x's are read back by these words.
 Private Const ENTRY_HEADS As String = "Keyed|Seller Name|Seller License Number|Date|Invoice Number|Gallons|" & _
     "Tax Paid to Seller|Exempt Portion|Type of Fuel|Running total"
@@ -20,9 +27,11 @@ Private Const ST_SEND As Long = 3        ' ready for Make drafts
 Private Const ST_DRAFT As Long = 4       ' in Outlook Drafts, not sent yet
 Private Const ST_OUT As Long = 5         ' sent, waiting on the notarized MF-12
 Private Const ST_BACK As Long = 6        ' back notarized: key it from ENTRY, then Mark filed
+Private Const ST_OMIT As Long = 7        ' left out with an x in Omit on CHECK, wherever it stood
 
 Private mMoved As Long           ' paid rows moved to Refunds Received this click
-Private mOtherInbox As Long      ' INBOX files for other months' rows, left there this click
+Private mFiledMoved As Long      ' filed rows moved to Refunds Filed this click
+Private mFiledByMonth As String  ' Mark filed: a line per month it asked about, for the box at the end
 Private mMonthDirs As Variant    ' the folders in the packets folder, to find a month's folder in any capitals
 Private mTemplate As String      ' the template's bytes
 Private mQuiet As Boolean        ' RefundsTest: no popups
@@ -35,7 +44,12 @@ Private mWaitOnly() As Boolean   ' an email held only by an invoice not in yet o
 ' the packet.txt files found this click: the folder, the packet it names, and what else it says
 Private mTagDir() As String, mTagKey() As String, mTagShort() As String, mTagSubject() As String, mNTag As Long
 Private mTagHand() As String     ' and the BOLs it lists as sent by hand, each between |s
+Private mRoomTag As Long         ' how long those lists are; they grow in chunks
+Private mTagsByKey As Object     ' a packet's Key: the packet.txt files that name it, in the order found
+Private mTagByDir As Object      ' a folder, in capitals: its packet.txt
 Private mHandByKey As Object     ' this click's rows sent by hand, by packet: their BOLs, for its packet.txt
+Private mOmit As Object          ' the packets left out with an x in Omit on CHECK, by packet Key
+Private mOmitStuck As String     ' why the Omit marks tab couldn't be written this click, blank when it could
 
 ' ======================================================================================
 '  The three macros
@@ -79,7 +93,8 @@ Private Sub RunStep(ByVal stepNo As Long)
     On Error GoTo Failed
     mStage = "getting started"
     ' Excel keeps these between runs, so start every run from nothing
-    mTemplate = "": mMoved = 0: mLastSaid = "": mMonthDirs = Empty
+    mTemplate = "": mMoved = 0: mFiledMoved = 0: mLastSaid = "": mMonthDirs = Empty: mFiledByMonth = "": mOmitStuck = ""
+    Set mOmit = Nothing
     Erase mWaitOnly
     Set mRenamed = New Collection
     ClearLists True
@@ -96,13 +111,17 @@ Private Sub RunStep(ByVal stepNo As Long)
         Exit Sub
     End If
 
+    ' before anything draws CHECK again
+    mStage = "reading the x's in Omit on CHECK"
+    ReadOmits
+
     mStage = "writing the HOW TO tab"
     WriteHowTo
 
     mStage = "checking the setup"
     msg = EnsureSetup()
     If Len(msg) > 0 Then StopEarly stepNo, msg: Exit Sub
-    If Not AskSetup(stepNo) Then WriteCheckStopped stepNo, mLastSaid: Exit Sub
+    If Not AskSetup() Then WriteCheckStopped stepNo, mLastSaid: Exit Sub
     msg = ReadSetup()
     If Len(msg) > 0 Then StopEarly stepNo, "Fill these in on the SETUP sheet first:" & vbLf & msg: Exit Sub
     If Not LoadTemplate() Then
@@ -113,10 +132,11 @@ Private Sub RunStep(ByVal stepNo As Long)
     End If
     drawIt = True        ' from here on, every click ends by drawing CHECK and ENTRY
 
-    mStage = "moving paid rows to Refunds Received"
-    mMoved = MoveReceived()
-
     Application.ScreenUpdating = False
+    mStage = "moving paid rows to Refunds Received"
+    mMoved = MovePaid()
+    mStage = "moving filed rows to Refunds Filed"
+    mFiledMoved = MoveFiled()
     ReadAll
     If stepNo = 1 Then
         mStage = "making folders under " & mBase
@@ -148,7 +168,9 @@ Private Sub RunStep(ByVal stepNo As Long)
         marked = MarkFiled()
         Application.ScreenUpdating = False
         If marked > 0 Then
-            ' read it all again, so the filed packets drop off
+            ' their rows go to Refunds Filed, then it's all read again, so the filed packets drop off
+            mStage = "moving filed rows to Refunds Filed"
+            mFiledMoved = mFiledMoved + MoveFiled()
             ReadAll
             SortInbox False
             CheckFiles
@@ -162,7 +184,8 @@ Private Sub RunStep(ByVal stepNo As Long)
     mStage = "writing the CHECK sheet"
     WriteCheck stepNo
     Application.ScreenUpdating = True
-    If stepNo <> 3 Or marked > 0 Then Say Finished(stepNo, marked), vbInformation
+    ' Mark filed with nothing on ENTRY has said so already
+    If stepNo <> 3 Or Len(mFiledByMonth) > 0 Then Say Finished(stepNo, marked), vbInformation
     Exit Sub
 
 Failed:
@@ -170,12 +193,12 @@ Failed:
     errText = Err.Description
     Resume Stopped
 Stopped:
-    ' an error outside any one packet: CHECK says so too, once there's a CHECK to draw
+    ' an error outside any one packet: CHECK says so too, once there's a CHECK to draw. ENTRY
+    ' isn't drawn again from a read cut short, so it keeps its x's as they were.
     On Error Resume Next
     msg = "Stopped with an error while " & mStage & ":" & vbLf & errText
     If drawIt Then
         AddLook "Stopped while " & mStage, errText, "Fix that, then click the button again. Nothing after that step was done on this click."
-        WriteEntry
         WriteCheck stepNo
         msg = msg & vbLf & "CHECK lists it."
     ElseIf Not mBook Is Nothing Then
@@ -194,11 +217,12 @@ End Sub
 ' Reads the tabs again from the top, and puts each packet in its folder.
 Private Sub ReadAll()
     Set mHandRows = Nothing
-    Set mHandByKey = CreateObject("Scripting.Dictionary")
+    Set mHandByKey = NewLookup()
     ClearLists
     LoadAll
     mStage = "finding the packet folders"
     PlaceFolders
+    LeaveOut
     ' only now, so a row sent by hand keeps the Corp name it was pasted with
     mStage = "writing the Corp names onto Refunds Due"
     WriteCorpNames
@@ -244,20 +268,18 @@ End Sub
 ' hold that packet, and so does a supplier that needs a fix first, so nothing of theirs is
 ' touched. taken: the old folders other packets claimed this click.
 Private Sub PlacePacket(ByVal p As Long, ByRef taken As String)
-    Dim i As Long, n As Long, seen As String, want As String, claims As String, olds As Variant
+    Dim i As Long, n As Long, seen As String, want As String, claims As String, olds As Variant, t As Variant
     On Error GoTo Failed
         With mPkt(p)
             .Folder = "": .Subject = "": .TagShort = ""
             If Len(mSup(.Sup).Problem) = 0 Then
                 want = MonthFolder(.PerKey) & "\" & .PName
                 n = 0: seen = ""
-                For i = 1 To mNTag
-                    If mTagKey(i) = .Key Then
-                        n = n + 1
-                        seen = seen & IIf(n > 1, " and ", "") & LastPart(mTagDir(i))
-                        If n = 1 Then .Folder = mTagDir(i): .Subject = mTagSubject(i): .TagShort = mTagShort(i)
-                    End If
-                Next i
+                For Each t In TagsNaming(.Key)
+                    n = n + 1
+                    seen = seen & IIf(n > 1, " and ", "") & LastPart(mTagDir(t))
+                    If n = 1 Then .Folder = mTagDir(t): .Subject = mTagSubject(t): .TagShort = mTagShort(t)
+                Next t
                 If n > 1 Then
                     .Folder = ""
                     .Problem = "two folders say they're this packet: " & seen
@@ -304,7 +326,7 @@ Failed:
     HoldPacket p, "finding its folder"
 End Sub
 
-' This month's rows with something in MF-12 Sent that this macro didn't send: sent by hand, so
+' Open rows with something in MF-12 Sent that this macro didn't send: sent by hand, so
 ' they're left alone and the rest of their packet goes on without them. A row is sent by hand
 ' when its packet.txt lists it so, or when its packet has no folder from this macro at all.
 ' Its packet.txt lists it from then on, so a folder made later for the packet's other rows
@@ -313,7 +335,7 @@ Private Function FindHandRows() As Boolean
     Dim i As Long, p As Long, hand As Boolean, made() As Long, k As String
 
     If mNPkt > 0 Then ReDim made(1 To mNPkt)        ' each packet's PacketTag, once looked up
-    Set mHandRows = CreateObject("Scripting.Dictionary")
+    Set mHandRows = NewLookup()
     For i = 1 To mNRow
         If mRow(i).HasSent Then
             p = mRow(i).Pkt
@@ -342,11 +364,10 @@ End Function
 ' (one with the name it gives the packet, or an old one); -2 when it has none.
 ' A folder it can't look in counts as this macro's, so nothing is dropped on a guess.
 Private Function PacketTag(ByVal p As Long) As Long
-    Dim t As Long
+    Dim tags As Collection
     On Error GoTo Unsure
-    For t = 1 To mNTag
-        If mTagKey(t) = mPkt(p).Key Then PacketTag = t: Exit Function
-    Next t
+    Set tags = TagsNaming(mPkt(p).Key)
+    If tags.Count > 0 Then PacketTag = tags(1): Exit Function
     PacketTag = -2
     If FolderExists(MonthFolder(mPkt(p).PerKey) & "\" & mPkt(p).PName) Then
         PacketTag = -1
@@ -391,17 +412,13 @@ End Sub
 ' True when a month folder holds a packet folder whose packet.txt names a packet that isn't open
 ' this click: one filed or paid already. One it can't look in counts as holding one.
 Private Function HoldsClosedPacket(ByVal mf As String) As Boolean
-    Dim dirs As Variant, i As Long, p As Long, key As String, sh As String, subj As String, hand As String, isOpen As Boolean
+    Dim dirs As Variant, i As Long, key As String, sh As String, subj As String, hand As String
     On Error GoTo Unsure
     dirs = ListFolders(mf)
     If IsEmpty(dirs) Then Exit Function
     For i = 1 To UBound(dirs)
         If ParseTag(mf & "\" & dirs(i), key, sh, subj, hand) Then
-            isOpen = False
-            For p = 1 To mNPkt
-                If mPkt(p).Key = key Then isOpen = True: Exit For
-            Next p
-            If Not isOpen Then HoldsClosedPacket = True: Exit Function
+            If FindPkt(key) = 0 Then HoldsClosedPacket = True: Exit Function
         End If
     Next i
     Exit Function
@@ -409,11 +426,13 @@ Unsure:
     HoldsClosedPacket = True
 End Function
 
-' Every packet.txt in the period folders this click works in.
+' Every packet.txt in the period folders of the open packets.
 Private Sub ReadTags()
     Dim p As Long, i As Long, mf As String, done As String, dirs As Variant
-    mNTag = 0
+    mNTag = 0: mRoomTag = 0
     Erase mTagDir, mTagKey, mTagShort, mTagSubject, mTagHand
+    Set mTagsByKey = NewLookup()
+    Set mTagByDir = NewLookup()
     For p = 1 To mNPkt
         mf = MonthFolder(mPkt(p).PerKey)
         If InStr(done, "|" & UCase$(mf) & "|") = 0 Then
@@ -434,15 +453,24 @@ Private Sub ReadTag(ByVal fld As String)
     Dim key As String, sh As String, subj As String, hand As String
     If Not ParseTag(fld, key, sh, subj, hand) Then Exit Sub
     mNTag = mNTag + 1
-    ReDim Preserve mTagDir(1 To mNTag): ReDim Preserve mTagKey(1 To mNTag)
-    ReDim Preserve mTagShort(1 To mNTag): ReDim Preserve mTagSubject(1 To mNTag)
-    ReDim Preserve mTagHand(1 To mNTag)
+    If NeedsRoom(mNTag, mRoomTag) Then
+        ReDim Preserve mTagDir(1 To mRoomTag): ReDim Preserve mTagKey(1 To mRoomTag)
+        ReDim Preserve mTagShort(1 To mRoomTag): ReDim Preserve mTagSubject(1 To mRoomTag)
+        ReDim Preserve mTagHand(1 To mRoomTag)
+    End If
     mTagDir(mNTag) = fld
     mTagKey(mNTag) = key
     mTagShort(mNTag) = sh
     mTagSubject(mNTag) = subj
     mTagHand(mNTag) = hand
+    AddToList mTagsByKey, key, mNTag
+    If Not mTagByDir.Exists(UCase$(fld)) Then mTagByDir.Add UCase$(fld), mNTag
 End Sub
+
+' The packet.txt files found this click that name this packet, in the order found.
+Private Function TagsNaming(ByVal key As String) As Collection
+    Set TagsNaming = ListAt(mTagsByKey, key)
+End Function
 
 ' What a folder's packet.txt says: the packet it names, the Short Name, the subject, and the
 ' BOLs it lists as sent by hand (each between |s). False when there's none, it can't be read,
@@ -510,7 +538,7 @@ End Function
 ' True when a folder holds an invoice for one of the packet's BOLs, or an MF-12 with one of its
 ' fingerprints.
 Private Function HoldsPacket(ByVal p As Long, ByVal fld As String) As Boolean
-    Dim files As Variant, i As Long, j As Long, r As Long, f As String, stem As String, ext As String, fp As String
+    Dim files As Variant, i As Long, j As Long, r As Variant, f As String, stem As String, ext As String, fp As String
     Dim bolNo As String, kind As String, sq As String
     files = ListFiles(fld)
     If IsEmpty(files) Then Exit Function
@@ -525,8 +553,8 @@ Private Function HoldsPacket(ByVal p As Long, ByVal fld As String) As Boolean
                 Next j
             End If
         ElseIf ParseFiledName(stem, bolNo, kind, sq) Then
-            For r = 1 To mNRow
-                If mRow(r).Pkt = p And mRow(r).BolK = BolKey(bolNo) Then HoldsPacket = True: Exit Function
+            For Each r In RowsWithBol(BolKey(bolNo))
+                If mRow(r).Pkt = p Then HoldsPacket = True: Exit Function
             Next r
         End If
     Next i
@@ -544,10 +572,7 @@ End Function
 
 ' Which packet.txt found this click is in this folder, 0 if none.
 Private Function TagAt(ByVal fld As String) As Long
-    Dim i As Long
-    For i = 1 To mNTag
-        If UCase$(mTagDir(i)) = UCase$(fld) Then TagAt = i: Exit Function
-    Next i
+    If mTagByDir.Exists(UCase$(fld)) Then TagAt = mTagByDir(UCase$(fld))
 End Function
 
 ' Renames one packet's folder to the name it should have now, then the files the macro made in
@@ -725,13 +750,104 @@ Private Function FixFor(ByVal errNo As Long, ByVal button As String) As String
     End Select
 End Function
 
+' ======================================================================================
+'  Left out: an x in Omit on CHECK
+' ======================================================================================
+
+' The packets he's left out. The hidden Omit marks tab keeps them between clicks, by packet (its
+' period, license and refund type, so a new Short Name doesn't lose one). CHECK's Files list,
+' read before it's drawn again, wins: an x there leaves its packet out, a blank brings it back.
+Private Sub ReadOmits()
+    Dim ms As Worksheet, ws As Worksheet, v As Variant, r As Long, last As Long, k As String, inList As Boolean
+    Dim heads As Variant
+
+    Set mOmit = NewLookup()
+    heads = Split(FILES_HEADS, "|")
+    Set ms = SheetNamed(OMIT_SHEET)
+    If Not ms Is Nothing Then
+        r = 3
+        Do While Len(CStr(ms.Cells(r, 1).Value)) > 0
+            mOmit(CStr(ms.Cells(r, 1).Value)) = True
+            r = r + 1
+        Loop
+    End If
+
+    Set ws = SheetNamed(CHECK_SHEET)
+    If Not ws Is Nothing Then
+        last = ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1
+        If last > 1 Then
+            v = ws.Range(ws.Cells(1, 1), ws.Cells(last, KEY_COL)).Value
+            For r = 1 To last
+                If CStr(v(r, 1)) = heads(0) And CStr(v(r, 2)) = heads(1) Then
+                    inList = True
+                ElseIf inList Then
+                    k = CStr(v(r, KEY_COL))
+                    If Len(k) = 0 Then Exit For          ' the end of the Files list
+                    If Len(Trim$(CStr(v(r, 1)))) > 0 Then
+                        mOmit(k) = True
+                    ElseIf mOmit.Exists(k) Then
+                        mOmit.Remove k
+                    End If
+                End If
+            Next r
+        End If
+    End If
+    SaveOmits
+End Sub
+
+' Each packet left out goes through the hold path a packet with a problem takes: OMIT_WORDS as
+' its problem, so no MF-12 made, no draft for its email, never on ENTRY or marked filed. It's no
+' fix, so SetStages gives it a stage of its own, and CHECK shows it in gray and doesn't count it.
+' A mark goes only once no open row on Refunds Due is in its packet (filed by hand, or paid); a
+' packet that can't be made this click (its license missing, say) keeps its mark for later.
+Private Sub LeaveOut()
+    Dim p As Long, k As Variant, gone As Boolean
+    For p = 1 To mNPkt
+        If mOmit.Exists(mPkt(p).Key) Then mPkt(p).Problem = OMIT_WORDS
+    Next p
+    For Each k In mOmit.Keys
+        If Not HasOpenRows(CStr(k)) Then mOmit.Remove k: gone = True
+    Next k
+    If gone Then SaveOmits
+    If Len(mOmitStuck) > 0 Then AddLook "Couldn't keep the x's in Omit on their hidden tab, Omit marks", _
+        "Excel said: " & mOmitStuck & ". An x still holds while its packet shows on CHECK.", _
+        "Unprotect the workbook (Review, Protect Workbook) so the tab can be added, then click Build packets again."
+End Sub
+
+' The marks onto the hidden Omit marks tab, made the first time there's one to keep. One that
+' can't be made (the workbook's structure is protected) leaves a line for CHECK instead.
+Private Sub SaveOmits()
+    Dim ms As Worksheet, k As Variant, r As Long
+    On Error GoTo Failed
+    Set ms = SheetNamed(OMIT_SHEET)
+    If ms Is Nothing Then
+        If mOmit.Count = 0 Then Exit Sub
+        Set ms = mBook.Worksheets.Add(After:=mBook.Worksheets(mBook.Worksheets.Count))
+        ms.Name = OMIT_SHEET
+        ms.Visible = xlSheetHidden
+    End If
+    ms.Cells.Clear
+    ms.Range("A1").Value = "The packets left out with an x in Omit on CHECK, by period, license and refund type. " & _
+        "Type or clear the x on CHECK, not here."
+    ms.Columns(1).NumberFormat = "@"
+    r = 3
+    For Each k In mOmit.Keys
+        ms.Cells(r, 1).Value = k
+        r = r + 1
+    Next k
+    Exit Sub
+Failed:
+    mOmitStuck = Err.Description
+End Sub
+
 ' What the box says when it's done, ending with what to do next.
 Private Function Finished(ByVal stepNo As Long, ByVal marked As Long) As String
     Dim msg As String, p As Long, m As Long, nSend As Long, nOut As Long, nBack As Long, nFiles As Long, nDraft As Long
-    Dim nHeld As Long, made As Long
+    Dim nHeld As Long, made As Long, nOmit As Long
 
     For p = 1 To mNPkt
         Select Case mPkt(p).Stage
+            Case ST_OMIT: nOmit = nOmit + 1
             Case ST_HELD: nHeld = nHeld + 1
             Case ST_FILES: nFiles = nFiles + 1
             Case ST_SEND: nSend = nSend + 1
@@ -746,10 +862,13 @@ Private Function Finished(ByVal stepNo As Long, ByVal marked As Long) As String
             If mMail(m).Drafted > 0 Then made = made + 1
         Next m
         msg = made & " draft(s) made. They're in Outlook Drafts. Nothing was sent."
+    ElseIf stepNo = 3 And marked = 0 Then
+        msg = "Nothing marked filed: you said No to every month, so they all stay on ENTRY."
     ElseIf stepNo = 3 Then
-        msg = "Marked " & marked & " packet(s) filed today. They're off ENTRY."
+        msg = "Marked " & marked & " packet(s) filed today. They're off ENTRY." & vbLf & _
+            Left$(mFiledByMonth, Len(mFiledByMonth) - 1)
     ElseIf mNPkt = 0 Then
-        msg = "Nothing open for " & MonthWords(mMonth) & ": every row has a Filed Date or a Refund Receive Date, or was sent by hand."
+        msg = "Nothing open: every row has a Filed Date or a Refund Receive Date, or was sent by hand."
     Else
         msg = mNPkt & " packet(s) open."
     End If
@@ -761,8 +880,10 @@ Private Function Finished(ByVal stepNo As Long, ByVal marked As Long) As String
         If nDraft > 0 Then msg = msg & "  " & nDraft & " in Outlook Drafts, not sent yet" & vbLf
         If nOut > 0 Then msg = msg & "  " & nOut & " sent, waiting on the notarized MF-12" & vbLf
         If nBack > 0 Then msg = msg & "  " & nBack & " back notarized, ready to key from ENTRY" & vbLf
+        If nOmit > 0 Then msg = msg & "  " & nOmit & " left out with an x in Omit on CHECK" & vbLf
     End If
     If mMoved > 0 Then msg = msg & vbLf & "Moved " & mMoved & " paid row(s) to Refunds Received."
+    If mFiledMoved > 0 Then msg = msg & vbLf & "Moved " & mFiledMoved & " filed row(s) to Refunds Filed."
     If mShortsFilled > 0 Then msg = msg & vbLf & "Filled in a Short Name for " & mShortsFilled & _
         " supplier(s) from the Corp name, on Corp License Number. It goes in folder and file names; change any you like."
     If mNLook > 0 Then msg = msg & vbLf & mNLook & " thing(s) need you: CHECK lists them under Needs you."
@@ -793,11 +914,11 @@ End Function
 ' ======================================================================================
 
 ' The first click's questions, each asked only while its SETUP cell is blank: the template
-' (filled in if the file can be found), the company on the MF-12 and the packets folder. Then, every
-' click, the month to work: Build packets fills in the newest month with open rows, the other
-' buttons the month picked last. False if a question was cancelled or the template can't be found.
-Private Function AskSetup(ByVal stepNo As Long) As Boolean
-    Dim ws As Worksheet, v As String, q As Variant, f As String, pers As Collection, i As Long, lst As String, done As Boolean
+' (filled in if the file can be found), the company on the MF-12 and the packets folder. No
+' month: every click works every open month. False if a question was cancelled or the template
+' can't be found.
+Private Function AskSetup() As Boolean
+    Dim ws As Worksheet, v As String, q As Variant, f As String
 
     Set ws = SheetNamed(SETUP_SHEET)
 
@@ -841,36 +962,6 @@ Private Function AskSetup(ByVal stepNo As Long) As Boolean
         If Right$(v, 1) = "\" Then v = Left$(v, Len(v) - 1)
         SetSetup ws, "packets folder", v
     End If
-
-    Set pers = OpenPeriods()
-    For i = 1 To pers.Count
-        If i <= 24 Then lst = lst & IIf(Len(lst) > 0, ", ", "") & PeriodLabel(pers(i))
-    Next i
-    If pers.Count > 24 Then lst = lst & " and " & (pers.Count - 24) & " more"
-    If Len(lst) > 0 Then lst = "Months with rows still open: " & lst & vbLf & vbLf
-    v = PeriodText(ws.Cells(SetupRow(ws, "month to work"), 2).Value)
-    If (stepNo = 1 Or Len(v) = 0) And pers.Count > 0 Then v = PeriodLabel(pers(pers.Count))
-    v = Ask(lst & "Which month are you working? Only that month's rows are touched; the rest wait for their own month.", v)
-    If Len(v) = 0 Then
-        Say "Stopped. Click the button again and pick a month.", vbInformation
-        Exit Function
-    End If
-    If PeriodKey(v) = 0 Then
-        Say "Couldn't read " & v & " as a month. Click the button again and type it like Aug-26.", vbExclamation
-        Exit Function
-    End If
-    ' a typo like Aug-25 would otherwise show a month with nothing to do
-    done = False
-    For i = 1 To pers.Count
-        If pers(i) = PeriodKey(v) Then done = True: Exit For
-    Next i
-    If Not done Then
-        If Not AskYes("No rows still open are from " & PeriodLabel(PeriodKey(v)) & ". Work it anyway?") Then
-            Say "Stopped. Click the button again and pick a month.", vbInformation
-            Exit Function
-        End If
-    End If
-    SetSetup ws, "month to work", PeriodLabel(PeriodKey(v))
     AskSetup = True
 End Function
 
@@ -913,11 +1004,6 @@ End Function
 ' 2026-08 August: still sorts by date.
 Private Function MonthFolderName(ByVal perKey As Long) As String
     MonthFolderName = (perKey \ 100) & "-" & Format$(perKey Mod 100, "00") & " " & MonthName(perKey Mod 100)
-End Function
-
-' August 2026, for CHECK.
-Private Function MonthWords(ByVal perKey As Long) As String
-    If perKey Mod 100 >= 1 And perKey Mod 100 <= 12 Then MonthWords = MonthName(perKey Mod 100) & " " & (perKey \ 100)
 End Function
 
 ' A filed invoice's name, without .pdf: Acme BOL 123456 Invoice 7890 VI, and a 2 on the end
@@ -991,7 +1077,6 @@ End Sub
 Private Sub SortInbox(ByVal fileThem As Boolean)
     Dim files As Variant, i As Long
 
-    mOtherInbox = 0
     files = ListFiles(InboxFolder())
     If IsEmpty(files) Then Exit Sub
     For i = 1 To UBound(files)
@@ -1003,7 +1088,7 @@ End Sub
 ' stays in INBOX and holds only its own packet.
 Private Sub FileFromInbox(ByVal f As String, ByVal fileIt As Boolean)
     Dim stem As String, ext As String, bolPart As String, kind As String, sq As String
-    Dim r As Long, pk As Long, twoPkts As Boolean, waiting As Long, invs As String, bolShown As String, target As String
+    Dim r As Variant, pk As Long, twoPkts As Boolean, waiting As Long, invs As String, bolShown As String, target As String
 
     On Error GoTo Failed
     SplitExt f, stem, ext
@@ -1012,21 +1097,17 @@ Private Sub FileFromInbox(ByVal f As String, ByVal fileIt As Boolean)
             "Name each one like 12345 VI or 12345 CI (12345 is the BOL)."
     Else
         pk = 0: twoPkts = False: waiting = 0
-        For r = 1 To mNRow
-            If mRow(r).BolK = BolKey(bolPart) Then
-                If mRow(r).Pkt = 0 Then
-                    waiting = mRow(r).SheetRow
-                ElseIf pk = 0 Then
-                    pk = mRow(r).Pkt
-                ElseIf pk <> mRow(r).Pkt Then
-                    twoPkts = True
-                End If
+        For Each r In RowsWithBol(BolKey(bolPart))
+            If mRow(r).Pkt = 0 Then
+                waiting = mRow(r).SheetRow
+            ElseIf pk = 0 Then
+                pk = mRow(r).Pkt
+            ElseIf pk <> mRow(r).Pkt Then
+                twoPkts = True
             End If
         Next r
         invs = BolInvoices(BolKey(bolPart), 0, bolShown)
-        If Len(bolShown) = 0 And OtherMonthBol(bolPart) Then
-            mOtherInbox = mOtherInbox + 1         ' it waits for its own month
-        ElseIf Len(bolShown) = 0 Then
+        If Len(bolShown) = 0 Then
             AddLookItem "INBOX: no open row has the BOL of", "INBOX: no open row has the BOLs of", f, "Left in INBOX.", _
                 "Check the BOL. Its row may be filed already, or sent by hand."
         ElseIf waiting > 0 Then
@@ -1057,12 +1138,6 @@ Failed:
             FixFor(Err.Number, "Build packets")
     End If
 End Sub
-
-' True when the BOL is on an open row of another month.
-Private Function OtherMonthBol(ByVal bolPart As String) As Boolean
-    If mOtherBols Is Nothing Then Exit Function
-    OtherMonthBol = mOtherBols.Exists(BolKey(bolPart))
-End Function
 
 ' "12345 VI", "12345 VI 2", "12345VI". The BOL, the kind of copy, and an optional number.
 Private Function ParseInboxName(ByVal stem As String, ByRef bolPart As String, ByRef kind As String, ByRef sq As String) As Boolean
@@ -1102,10 +1177,10 @@ End Sub
 ' the newest notarized copy, and whether its MF-12s are there (by the fingerprint inside them)
 ' and still match the rows. A file it can't read holds only this packet.
 Private Sub CheckPacket(ByVal p As Long)
-    Dim r As Long, files As Variant, i As Long, j As Long, stem As String, ext As String, doing As String
+    Dim r As Variant, files As Variant, i As Long, j As Long, stem As String, ext As String, doing As String
     Dim f As String, stray As String, fp As String, onDisk As Long, bad As String, vis As String
     Dim bolNo As String, kind As String, sq As String, have() As Boolean, hit As Boolean, off As Boolean
-    Dim d As Date, printed As Double, owed As Double
+    Dim d As Date, printed As Double, owed As Double, pdf As String
 
     On Error GoTo Failed
     mPkt(p).VIMissing = ""
@@ -1127,13 +1202,11 @@ Private Sub CheckPacket(ByVal p As Long)
             End If
         Next i
     End If
-    For r = 1 To mNRow
-        If mRow(r).Pkt = p Then
-            mRow(r).HasVI = (InStr(vis, "|" & mRow(r).BolK & "|") > 0)
-            If Not mRow(r).HasVI Then
-                If InStr(", " & mPkt(p).VIMissing & ",", ", " & mRow(r).Bol & ",") = 0 Then
-                    mPkt(p).VIMissing = mPkt(p).VIMissing & IIf(Len(mPkt(p).VIMissing) > 0, ", ", "") & mRow(r).Bol
-                End If
+    For Each r In mPkt(p).Rows
+        mRow(r).HasVI = (InStr(vis, "|" & mRow(r).BolK & "|") > 0)
+        If Not mRow(r).HasVI Then
+            If InStr(", " & mPkt(p).VIMissing & ",", ", " & mRow(r).Bol & ",") = 0 Then
+                mPkt(p).VIMissing = mPkt(p).VIMissing & IIf(Len(mPkt(p).VIMissing) > 0, ", ", "") & mRow(r).Bol
             End If
         End If
     Next r
@@ -1160,7 +1233,8 @@ Private Sub CheckPacket(ByVal p As Long)
             f = files(i)
             If InStr(UCase$(f), "MF-12") > 0 And InStr(UCase$(f), "NOTARIZED") = 0 And LCase$(Right$(f, 4)) = ".pdf" Then
                 doing = "reading " & f
-                fp = FileFingerprint(mPkt(p).Folder & "\" & f)
+                pdf = ReadBytes(mPkt(p).Folder & "\" & f)       ' read once, for its fingerprint and its tax
+                fp = FingerprintIn(pdf)
                 hit = False
                 For j = 1 To mPkt(p).NForms
                     If Not have(j) And fp = FormFingerprint(p, j) Then have(j) = True: hit = True: Exit For
@@ -1168,7 +1242,7 @@ Private Sub CheckPacket(ByVal p As Long)
                 If hit Then
                     onDisk = onDisk + 1
                     doing = "adding up the tax on " & f
-                    printed = PrintedTax(mPkt(p).Folder & "\" & f)
+                    printed = PrintedTax(pdf)
                     owed = FormTax(p, j)
                     If Abs(printed - owed) > 0.005 Then
                         off = True
@@ -1246,10 +1320,9 @@ Private Function SafeFingerprint(ByVal path As String) As String
     On Error GoTo 0
 End Function
 
-' The tax an MF-12 shows, added up from its Tax Paid boxes.
-Private Function PrintedTax(ByVal path As String) As Double
-    Dim s As String, pos As Long, v As Long, e As Long, box As String
-    s = ReadBytes(path)
+' The tax an MF-12 shows, added up from its Tax Paid boxes. s is the file's bytes.
+Private Function PrintedTax(ByVal s As String) As Double
+    Dim pos As Long, v As Long, e As Long, box As String
     If LenB(s) = 0 Then Exit Function
     box = AnsiB("/TU (Enter Tax Paid To Seller By Purchaser)")
     pos = InStrB(1, s, box, vbBinaryCompare)
@@ -1410,18 +1483,22 @@ Private Function PdfText(ByVal t As String) As String
 End Function
 
 Private Function FileFingerprint(ByVal path As String) As String
-    Dim s As String, pos As Long, e As Long, c As Long
-    s = ReadBytes(path)
+    FileFingerprint = FingerprintIn(ReadBytes(path))
+End Function
+
+' The fingerprint in a file's bytes, blank for an empty file and ? when it has none.
+Private Function FingerprintIn(ByVal s As String) As String
+    Dim pos As Long, e As Long, c As Long
     If LenB(s) = 0 Then Exit Function
     pos = InStrB(1, s, AnsiB("%MF12ID:"), vbBinaryCompare)
-    If pos = 0 Then FileFingerprint = "?": Exit Function
+    If pos = 0 Then FingerprintIn = "?": Exit Function
     e = pos + 8
     Do While e <= LenB(s)
         c = AscB(MidB$(s, e, 1))
         If c = 32 Or c = 10 Or c = 13 Then Exit Do
         e = e + 1
     Loop
-    FileFingerprint = StrConv(MidB$(s, pos + 8, e - pos - 8), vbUnicode)
+    FingerprintIn = StrConv(MidB$(s, pos + 8, e - pos - 8), vbUnicode)
 End Function
 
 Private Sub WriteBytes(ByVal path As String, ByVal s As String)
@@ -1494,9 +1571,9 @@ End Sub
 
 ' The subjects one email may have gone under, each once.
 Private Function Subjects(ByVal m As Long) As Collection
-    Dim c As New Collection, p As Long, s As Variant, have As String, pool As String
-    For p = 1 To mNPkt
-        If mPkt(p).Mail = m And Len(mPkt(p).Subject) > 0 Then pool = pool & mPkt(p).Subject & vbLf
+    Dim c As New Collection, p As Variant, s As Variant, have As String, pool As String
+    For Each p In mMail(m).Pkts
+        If Len(mPkt(p).Subject) > 0 Then pool = pool & mPkt(p).Subject & vbLf
     Next p
     pool = pool & FillWords(mSubject, m) & vbLf & FillWords(mSubject, m, UCase$(mSup(mMail(m).Sup).ShortName))
     For Each s In Split(pool, vbLf)
@@ -1509,7 +1586,7 @@ Private Function Subjects(ByVal m As Long) As Collection
 End Function
 
 Private Sub DecideReady()
-    Dim m As Long, s As Long, p As Long, why As String
+    Dim m As Long, s As Long, p As Long, why As String, q As Variant
     ' a notarized copy back means the email went, even if nothing says when
     For p = 1 To mNPkt
         If mPkt(p).Notarized > 0 Then mMail(mPkt(p).Mail).IsSent = True
@@ -1524,8 +1601,10 @@ Private Sub DecideReady()
             AddLookItem "No email address on " & CONTACTS_SHEET & " for", "No email address on " & CONTACTS_SHEET & " for", _
                 mSup(s).ShortName & " (row " & mSup(s).SheetRow & ")", "", "Fill in Email address or Group Email Address."
         End If
-        For p = 1 To mNPkt
-            If mPkt(p).Mail = m And Len(why) = 0 Then
+        ' the first of its packets that isn't ready says why
+        For Each q In mMail(m).Pkts
+            p = q
+            If Len(why) = 0 Then
                 If Len(mPkt(p).Problem) > 0 Then
                     why = mPkt(p).PName & ": " & mPkt(p).Problem
                 ElseIf Len(mPkt(p).VIMissing) > 0 Then
@@ -1536,7 +1615,7 @@ Private Sub DecideReady()
                     mWaitOnly(m) = (mPkt(p).FormState = "MISSING")
                 End If
             End If
-        Next p
+        Next q
         mMail(m).Held = why
         ' ready: list what it would attach, so the letter's counts and the size are known
         If Not mMail(m).IsSent And Len(why) = 0 And Not mMail(m).InDrafts Then ListAttachments m
@@ -1551,7 +1630,9 @@ Private Sub SetStages()
     For p = 1 To mNPkt
         m = mPkt(p).Mail
         With mPkt(p)
-            If Len(.Problem) > 0 Then
+            If .Problem = OMIT_WORDS Then
+                .Stage = ST_OMIT
+            ElseIf Len(.Problem) > 0 Then
                 .Stage = ST_HELD
             ElseIf .Notarized > 0 Then
                 .Stage = ST_BACK
@@ -1573,44 +1654,42 @@ End Sub
 ' Everything in the email's packet folders except the CI copies, notarized copies, packet.txt and the Upload folder.
 ' MF-12s first. A file it can't get the size of holds only this email.
 Private Sub ListAttachments(ByVal m As Long)
-    Dim p As Long, files As Variant, i As Long, pass As Long, f As String, stem As String, ext As String, isForm As Boolean
+    Dim p As Variant, files As Variant, i As Long, pass As Long, f As String, stem As String, ext As String, isForm As Boolean
     Dim doing As String, bolNo As String, kind As String, sq As String, bols As String
     On Error GoTo Failed
     doing = "listing the attachments"
     mMail(m).Files = "": mMail(m).MB = 0
-    For p = 1 To mNPkt
-        If mPkt(p).Mail = m Then mPkt(p).MailForms = 0: mPkt(p).MailInvoices = 0
+    For Each p In mMail(m).Pkts
+        mPkt(p).MailForms = 0: mPkt(p).MailInvoices = 0
     Next p
     For pass = 1 To 2
-        For p = 1 To mNPkt
-            If mPkt(p).Mail = m Then
-                files = ListFiles(mPkt(p).Folder)
-                If Not IsEmpty(files) Then
-                    SortList files, SORT_NAMES
-                    For i = 1 To UBound(files)
-                        f = files(i)
-                        SplitExt f, stem, ext
-                        isForm = IsExpectedForm(p, f)
-                        If Not IsJunkFile(f) And InStr(UCase$(f), "NOTARIZED") = 0 And FileKind(stem) <> "CI" And _
-                           Right$(LCase$(f), 8) <> ".partial" And LCase$(f) <> TAG_FILE Then
-                            If (pass = 1 And isForm) Or (pass = 2 And Not isForm) Then
-                                doing = "attaching " & f
-                                mMail(m).Files = mMail(m).Files & mPkt(p).Folder & "\" & f & vbLf
-                                mMail(m).MB = mMail(m).MB + FileLen(mPkt(p).Folder & "\" & f) / 1048576#
-                                If isForm Then
-                                    mPkt(p).MailForms = mPkt(p).MailForms + 1
-                                ElseIf FileKind(stem) = "VI" Then
-                                    ' one invoice per BOL: a second copy (VI 2) goes too, but it's the same invoice
-                                    If Not ParseFiledName(stem, bolNo, kind, sq) Then bolNo = stem
-                                    If InStr(bols, "|" & p & ":" & BolKey(bolNo) & "|") = 0 Then
-                                        bols = bols & "|" & p & ":" & BolKey(bolNo) & "|"
-                                        mPkt(p).MailInvoices = mPkt(p).MailInvoices + 1
-                                    End If
+        For Each p In mMail(m).Pkts
+            files = ListFiles(mPkt(p).Folder)
+            If Not IsEmpty(files) Then
+                SortList files, SORT_NAMES
+                For i = 1 To UBound(files)
+                    f = files(i)
+                    SplitExt f, stem, ext
+                    isForm = IsExpectedForm(p, f)
+                    If Not IsJunkFile(f) And InStr(UCase$(f), "NOTARIZED") = 0 And FileKind(stem) <> "CI" And _
+                       Right$(LCase$(f), 8) <> ".partial" And LCase$(f) <> TAG_FILE Then
+                        If (pass = 1 And isForm) Or (pass = 2 And Not isForm) Then
+                            doing = "attaching " & f
+                            mMail(m).Files = mMail(m).Files & mPkt(p).Folder & "\" & f & vbLf
+                            mMail(m).MB = mMail(m).MB + FileLen(mPkt(p).Folder & "\" & f) / 1048576#
+                            If isForm Then
+                                mPkt(p).MailForms = mPkt(p).MailForms + 1
+                            ElseIf FileKind(stem) = "VI" Then
+                                ' one invoice per BOL: a second copy (VI 2) goes too, but it's the same invoice
+                                If Not ParseFiledName(stem, bolNo, kind, sq) Then bolNo = stem
+                                If InStr(bols, "|" & p & ":" & BolKey(bolNo) & "|") = 0 Then
+                                    bols = bols & "|" & p & ":" & BolKey(bolNo) & "|"
+                                    mPkt(p).MailInvoices = mPkt(p).MailInvoices + 1
                                 End If
                             End If
                         End If
-                    Next i
-                End If
+                    End If
+                Next i
             End If
         Next p
     Next pass
@@ -1652,13 +1731,11 @@ End Sub
 ' The draft's subject goes in each of its packets' packet.txt, so the email is found in Sent
 ' Items under that subject whatever the Short Name is later. The draft is made either way.
 Private Sub RecordSubject(ByVal m As Long, ByVal subj As String)
-    Dim p As Long
+    Dim p As Variant
     On Error Resume Next
-    For p = 1 To mNPkt
-        If mPkt(p).Mail = m Then
-            mPkt(p).Subject = subj
-            If FolderExists(mPkt(p).Folder) Then WriteTag p
-        End If
+    For Each p In mMail(m).Pkts
+        mPkt(p).Subject = subj
+        If FolderExists(mPkt(p).Folder) Then WriteTag p
     Next p
     Close
     On Error GoTo 0
@@ -1772,32 +1849,69 @@ End Function
 '  Marking filed
 ' ======================================================================================
 
-' Stamps today's date as Filed Date on every row of every packet showing on ENTRY, after a
-' yes/no box names them. Hands back how many packets it marked.
+' One Yes/No box per month on ENTRY, oldest first, each naming that month's packets (every
+' refund type of it together). Yes stamps today's date as Filed Date on every row of them; No
+' leaves them on ENTRY, Keyed x's and all. Hands back how many packets it marked, and puts a
+' line per month in mFiledByMonth for the box at the end.
 Private Function MarkFiled() As Long
-    Dim p As Long, i As Long, n As Long, names As String, ix As Variant
+    Dim months As Collection, pkts As Collection, ix As Variant, i As Long, p As Long, q As Variant, when As String
 
+    ' ENTRY's packets, one list per month; PacketOrder has them by month, oldest first
+    Set months = New Collection
     ix = PacketOrder()
     For i = 1 To mNPkt
         p = ix(i)
         If mPkt(p).Stage = ST_BACK Then
-            n = n + 1
-            If n <= 30 Then names = names & "  " & PeriodLabel(mPkt(p).PerKey) & "  " & mPkt(p).PName & vbLf
+            If months.Count = 0 Then
+                months.Add New Collection
+            ElseIf mPkt(months(months.Count)(1)).PerKey <> mPkt(p).PerKey Then
+                months.Add New Collection
+            End If
+            months(months.Count).Add p
         End If
     Next i
-    If n = 0 Then
+    If months.Count = 0 Then
         Say "Nothing to mark: no packet is on ENTRY. A packet gets there once its notarized MF-12 is saved in its " & _
             "folder with NOTARIZED at the end of the name.", vbInformation
         Exit Function
     End If
-    If n > 30 Then names = names & "  and " & (n - 30) & " more" & vbLf
-    If Not AskYes("Stamp today's date as Filed Date on these " & n & " packet(s)?" & vbLf & vbLf & names & vbLf & _
-                  "Say yes once they're all keyed into the Georgia portal. They come off ENTRY.") Then Exit Function
 
-    For p = 1 To mNPkt
-        If mPkt(p).Stage = ST_BACK Then StampFiled p
-    Next p
-    MarkFiled = n
+    For i = 1 To months.Count
+        Set pkts = months(i)
+        when = MonthAndYear(mPkt(pkts(1)).PerKey)
+        If AskYes(FiledBox(pkts, i, months.Count), "Mark filed") Then
+            For Each q In pkts
+                StampFiled q
+            Next q
+            MarkFiled = MarkFiled + pkts.Count
+            mFiledByMonth = mFiledByMonth & "  " & when & ": " & pkts.Count & IIf(pkts.Count = 1, " packet", " packets") & _
+                " marked filed" & vbLf
+        Else
+            mFiledByMonth = mFiledByMonth & "  " & when & ": left on ENTRY" & vbLf
+        End If
+    Next i
+End Function
+
+' Mark filed's box for one month: the month, which of the months on ENTRY it is, and its packets.
+Private Function FiledBox(ByVal pkts As Collection, ByVal nth As Long, ByVal months As Long) As String
+    Dim q As Variant, k As Long, names As String, one As Boolean
+
+    For Each q In pkts
+        k = k + 1
+        If k <= 30 Then names = names & "  " & mPkt(q).PName & vbLf
+    Next q
+    If k > 30 Then names = names & "  and " & (k - 30) & " more" & vbLf
+    one = (k = 1)
+    FiledBox = MonthAndYear(mPkt(pkts(1)).PerKey) & " (month " & nth & " of " & months & " on ENTRY)" & vbLf & vbLf & _
+        "Stamp today's date as Filed Date on " & IIf(one, "this 1 packet?", "these " & k & " packets?") & vbLf & vbLf & _
+        names & vbLf & _
+        IIf(one, "Yes once it's keyed into the Georgia portal. No leaves it on ENTRY.", _
+                 "Yes once they're keyed into the Georgia portal. No leaves them on ENTRY.")
+End Function
+
+' August 2026, for 202608.
+Private Function MonthAndYear(ByVal perKey As Long) As String
+    MonthAndYear = MonthName(perKey Mod 100) & " " & (perKey \ 100)
 End Function
 
 
@@ -1809,11 +1923,11 @@ End Function
 ' a small line saying when it was built; then Needs you, each problem with its fix beside it;
 ' then one line per email and one line per packet. No money: that's on the report and on ENTRY.
 Private Sub WriteCheck(ByVal stepNo As Long)
-    Dim ws As Worksheet, r As Long, i As Long, m As Long, p As Long, ix As Variant, clr As Long, v As Variant
+    Dim ws As Worksheet, r As Long, i As Long, m As Long, p As Long, ix As Variant, vals() As Variant, clrs() As Long
     Dim toAddr As String, ccAddr As String, x As Variant, small As String, bar As String
 
     Set ws = CheckSheet()
-    bar = mNPkt & " packet" & IIf(mNPkt = 1, "", "s") & " open for " & MonthWords(mMonth) & "."
+    bar = OpenCount()
     If mNLook = 0 Then
         bar = "Nothing needs you.   " & bar
     Else
@@ -1821,10 +1935,10 @@ Private Sub WriteCheck(ByVal stepNo As Long)
     End If
     small = "Built " & Format$(Now, "m/d/yyyy h:nn AM/PM") & " by " & Choose(stepNo, "Build packets", "Make drafts", "Mark filed") & "."
     If Len(mPeriodNote) > 0 Then small = small & "  " & mPeriodNote
-    If mByHand > 0 Then small = small & "  Sent by hand: " & mByHand & " row(s) of " & MonthWords(mMonth) & _
-        " have MF-12 Sent and no packet from this macro, so they're left alone."
-    If mOtherInbox > 0 Then small = small & "  INBOX: " & mOtherInbox & " file(s) for other months, left there."
+    If mByHand > 0 Then small = small & "  Sent by hand: " & mByHand & _
+        " row(s) have MF-12 Sent and no packet from this macro, so they're left alone."
     If mMoved > 0 Then small = small & "  Moved " & mMoved & " paid row(s) to Refunds Received."
+    If mFiledMoved > 0 Then small = small & "  Moved " & mFiledMoved & " filed row(s) to Refunds Filed."
     r = CheckTop(ws, bar, IIf(mNLook = 0, GREEN, RED), small)
 
     If mNLook > 0 Then
@@ -1835,49 +1949,67 @@ Private Sub WriteCheck(ByVal stepNo As Long)
         r = r + 1
     End If
 
-    ' one line per supplier per period
+    ' one line per supplier per period, the words all written in one go, then each line's color
     r = TableHead(ws, r, Array("Supplier", "Month", "To", "CC", "Where it stands"))
     ix = MailOrder()
-    For i = 1 To mNMail
-        m = ix(i)
-        ws.Cells(r, 1).NumberFormat = "@"
-        ws.Cells(r, 1).Value = mSup(mMail(m).Sup).ShortName
-        ws.Cells(r, 2).NumberFormat = "@"
-        ws.Cells(r, 2).Value = PeriodLabel(mMail(m).PerKey)
-        Addresses mMail(m).Sup, toAddr, ccAddr
-        ws.Cells(r, 3).Value = toAddr
-        ws.Cells(r, 4).Value = ccAddr
-        ws.Cells(r, 5).Value = Stands(m, clr)
-        ws.Cells(r, 5).Interior.Color = clr
-        ws.Range(ws.Cells(r, 1), ws.Cells(r, 6)).WrapText = True
-        ws.Rows(r).AutoFit
-        r = r + 1
-    Next i
+    If mNMail > 0 Then
+        ReDim vals(1 To mNMail, 1 To 5)
+        ReDim clrs(1 To mNMail, 1 To 1)
+        For i = 1 To mNMail
+            m = ix(i)
+            Addresses mMail(m).Sup, toAddr, ccAddr
+            vals(i, 1) = mSup(mMail(m).Sup).ShortName
+            vals(i, 2) = PeriodLabel(mMail(m).PerKey)
+            vals(i, 3) = toAddr
+            vals(i, 4) = ccAddr
+            vals(i, 5) = Stands(m, clrs(i, 1))
+        Next i
+        ws.Range(ws.Cells(r, 1), ws.Cells(r + mNMail - 1, 2)).NumberFormat = "@"
+        ws.Range(ws.Cells(r, 1), ws.Cells(r + mNMail - 1, 5)).Value = vals
+        For i = 1 To mNMail
+            ws.Cells(r + i - 1, 5).Interior.Color = clrs(i, 1)
+        Next i
+        ws.Range(ws.Cells(r, 1), ws.Cells(r + mNMail - 1, 6)).WrapText = True
+        ws.Range(ws.Rows(r), ws.Rows(r + mNMail - 1)).AutoFit
+        r = r + mNMail
+    End If
     If mNMail = 0 Then ws.Cells(r, 1).Value = "No emails open.": r = r + 1
     r = r + 1
 
-    ' one line per packet, oldest period first
-    r = TableHead(ws, r, Array("Packet", "Month", "Loads", "MF-12s", "Invoices", "Folder"))
+    ' one line per packet, oldest period first, the same way; then the colors and folder links.
+    ' Omit comes first, his x's written back; hidden column H holds each line's packet, so the x is read back by it.
+    r = TableHead(ws, r, Split(FILES_HEADS, "|"))
     ix = PacketOrder()
-    For i = 1 To mNPkt
-        p = ix(i)
-        ws.Cells(r, 1).NumberFormat = "@"
-        ws.Cells(r, 1).Value = mPkt(p).PName
-        ws.Cells(r, 2).NumberFormat = "@"
-        ws.Cells(r, 2).Value = PeriodLabel(mPkt(p).PerKey)
-        ws.Cells(r, 3).Value = mPkt(p).NRows
-        v = FormsCell(p, clr)
-        ws.Cells(r, 4).Value = v
-        If clr <> 0 Then ws.Cells(r, 4).Interior.Color = clr
-        ws.Cells(r, 5).Value = InvoicesCell(p, clr)
-        If clr <> 0 Then ws.Cells(r, 5).Interior.Color = clr
-        If FolderExists(mPkt(p).Folder) Then ws.Hyperlinks.Add Anchor:=ws.Cells(r, 6), Address:=mPkt(p).Folder, _
-            TextToDisplay:=LastPart(mPkt(p).Folder)
-        ws.Range(ws.Cells(r, 3), ws.Cells(r, 4)).HorizontalAlignment = xlCenter
-        ws.Range(ws.Cells(r, 1), ws.Cells(r, 5)).WrapText = True
-        ws.Rows(r).AutoFit
-        r = r + 1
-    Next i
+    If mNPkt > 0 Then
+        ReDim vals(1 To mNPkt, 1 To KEY_COL)
+        ReDim clrs(1 To mNPkt, 1 To 2)
+        For i = 1 To mNPkt
+            p = ix(i)
+            If mOmit.Exists(mPkt(p).Key) Then vals(i, 1) = "x"
+            vals(i, 2) = mPkt(p).PName
+            vals(i, 3) = PeriodLabel(mPkt(p).PerKey)
+            vals(i, 4) = mPkt(p).NRows
+            vals(i, 5) = FormsCell(p, clrs(i, 1))
+            vals(i, 6) = InvoicesCell(p, clrs(i, 2))
+            vals(i, KEY_COL) = mPkt(p).Key
+        Next i
+        ws.Range(ws.Cells(r, 1), ws.Cells(r + mNPkt - 1, 3)).NumberFormat = "@"
+        ws.Range(ws.Cells(r, KEY_COL), ws.Cells(r + mNPkt - 1, KEY_COL)).NumberFormat = "@"
+        ws.Range(ws.Cells(r, 1), ws.Cells(r + mNPkt - 1, KEY_COL)).Value = vals
+        For i = 1 To mNPkt
+            p = ix(i)
+            If clrs(i, 1) <> 0 Then ws.Cells(r + i - 1, 5).Interior.Color = clrs(i, 1)
+            If clrs(i, 2) <> 0 Then ws.Cells(r + i - 1, 6).Interior.Color = clrs(i, 2)
+            If FolderExists(mPkt(p).Folder) Then ws.Hyperlinks.Add Anchor:=ws.Cells(r + i - 1, 7), Address:=mPkt(p).Folder, _
+                TextToDisplay:=LastPart(mPkt(p).Folder)
+        Next i
+        ws.Range(ws.Cells(r, 1), ws.Cells(r + mNPkt - 1, 1)).HorizontalAlignment = xlCenter
+        ws.Range(ws.Cells(r, 4), ws.Cells(r + mNPkt - 1, 5)).HorizontalAlignment = xlCenter
+        ws.Range(ws.Cells(r, 2), ws.Cells(r + mNPkt - 1, 6)).WrapText = True
+        ws.Range(ws.Rows(r), ws.Rows(r + mNPkt - 1)).AutoFit
+        r = r + mNPkt
+    End If
+    ws.Columns(KEY_COL).Hidden = True
     If mNPkt = 0 Then ws.Cells(r, 1).Value = "Nothing open.": r = r + 1
 
     ' every folder and file renamed this click, to a new Short Name or from the old names
@@ -1892,6 +2024,18 @@ Private Sub WriteCheck(ByVal stepNo As Long)
     End If
     CheckWidths ws, r
 End Sub
+
+' "9 packets open across 3 months." for CHECK's bar.
+Private Function OpenCount() As String
+    Dim p As Long, months As Object
+    If mNPkt = 0 Then OpenCount = "No packets open.": Exit Function
+    Set months = NewLookup()
+    For p = 1 To mNPkt
+        months(mPkt(p).PerKey) = True
+    Next p
+    OpenCount = mNPkt & " packet" & IIf(mNPkt = 1, "", "s") & " open across " & months.Count & " month" & _
+        IIf(months.Count = 1, "", "s") & "."
+End Function
 
 ' CHECK when a click had to stop before it could look at anything: a red bar and what to do.
 Private Sub WriteCheckStopped(ByVal stepNo As Long, ByVal msg As String)
@@ -1968,21 +2112,23 @@ Private Function CheckPair(ws As Worksheet, ByVal r As Long, ByVal a As String, 
     ElseIf isProblem Then
         ws.Range(ws.Cells(r, 1), ws.Cells(r, 3)).Interior.Color = RED
     End If
-    n = Int((Len(a) - 1) / 92) + 1
-    If Int((Len(b) - 1) / 125) + 1 > n Then n = Int((Len(b) - 1) / 125) + 1
+    n = Int((Len(a) - 1) / 88) + 1
+    If Int((Len(b) - 1) / 122) + 1 > n Then n = Int((Len(b) - 1) / 122) + 1
     ws.Rows(r).RowHeight = 13.5 * n
     CheckPair = r + 1
 End Function
 
 Private Sub CheckWidths(ws As Worksheet, ByVal r As Long)
-    ws.Columns(1).ColumnWidth = 30
-    ws.Columns(2).ColumnWidth = 9
-    ws.Columns(3).ColumnWidth = 28
-    ws.Columns(4).ColumnWidth = 28
+    ' Supplier or Omit, Month or Packet, To or Month, CC or Loads, Where it stands or MF-12s, Invoices, Folder
+    ws.Columns(1).ColumnWidth = 14
+    ws.Columns(2).ColumnWidth = 24
+    ws.Columns(3).ColumnWidth = 26
+    ws.Columns(4).ColumnWidth = 26
     ws.Columns(5).ColumnWidth = 46
     ws.Columns(6).ColumnWidth = 24
+    ws.Columns(7).ColumnWidth = 24
     If r > 5 Then
-        ws.Range("A5:F" & r).VerticalAlignment = xlTop
+        ws.Range("A5:G" & r).VerticalAlignment = xlTop
     End If
     On Error Resume Next
     ws.Activate
@@ -2000,29 +2146,34 @@ Private Function LookText(ByVal i As Long) As String
 End Function
 
 ' Where one email stands, in the words CHECK shows, and its color: green when it's your move,
-' red when something holds it, blue once it's sent and waiting on it back, orange while an
-' invoice isn't in yet.
+' red when something holds it, gray when a packet of it is left out with an x in Omit, blue once
+' it's sent and waiting on it back, orange while an invoice isn't in yet.
 Private Function Stands(ByVal m As Long, ByRef clr As Long) As String
-    Dim p As Long, n As Long, back As Long, lastBack As Date, vis As String, why As String, notMade As Boolean
-    For p = 1 To mNPkt
-        If mPkt(p).Mail = m Then
-            n = n + 1
-            If Len(mPkt(p).Problem) > 0 And Len(why) = 0 Then why = mPkt(p).PName & ": " & mPkt(p).Problem
-            If mPkt(p).Notarized > 0 Then
-                back = back + 1
-                If mPkt(p).Notarized > lastBack Then lastBack = mPkt(p).Notarized
-            End If
-            If Len(mPkt(p).VIMissing) > 0 Then vis = vis & IIf(Len(vis) > 0, ", ", "") & mPkt(p).VIMissing
-            Select Case mPkt(p).FormState
-                Case "MADE", "KEPT"
-                Case "MISSING": notMade = True
-                Case Else: If Len(why) = 0 Then why = mPkt(p).PName & ": MF-12 " & LCase$(mPkt(p).FormState) & " (see Needs you)"
-            End Select
+    Dim p As Variant, n As Long, back As Long, lastBack As Date, vis As String, why As String, notMade As Boolean
+    Dim omitted As Boolean
+    For Each p In mMail(m).Pkts
+        n = n + 1
+        If mPkt(p).Stage = ST_OMIT Then
+            omitted = True
+        ElseIf Len(mPkt(p).Problem) > 0 And Len(why) = 0 Then
+            why = mPkt(p).PName & ": " & mPkt(p).Problem
         End If
+        If mPkt(p).Notarized > 0 Then
+            back = back + 1
+            If mPkt(p).Notarized > lastBack Then lastBack = mPkt(p).Notarized
+        End If
+        If Len(mPkt(p).VIMissing) > 0 Then vis = vis & IIf(Len(vis) > 0, ", ", "") & mPkt(p).VIMissing
+        Select Case mPkt(p).FormState
+            Case "MADE", "KEPT"
+            Case "MISSING": notMade = True
+            Case Else: If Len(why) = 0 Then why = mPkt(p).PName & ": MF-12 " & LCase$(mPkt(p).FormState) & " (see Needs you)"
+        End Select
     Next p
     clr = GREEN
     If Len(why) > 0 Then
         Stands = "Held: " & why: clr = RED
+    ElseIf omitted Then
+        Stands = OMIT_WORDS: clr = GRAY
     ElseIf mMail(m).IsSent And back = n Then
         Stands = "Back notarized " & Format$(lastBack, "m/d") & ": key it from ENTRY, then click Mark filed"
     ElseIf mMail(m).IsSent Then
@@ -2063,7 +2214,9 @@ End Function
 Private Function FormsCell(ByVal p As Long, ByRef clr As Long) As Variant
     clr = 0
     With mPkt(p)
-        If Len(.Problem) > 0 Then
+        If .Stage = ST_OMIT Then
+            FormsCell = "Omitted": clr = GRAY
+        ElseIf Len(.Problem) > 0 Then
             FormsCell = "Held: " & .Problem: clr = RED
         ElseIf .FormState = "MADE" Or .FormState = "KEPT" Then
             If .Notarized > 0 Then
@@ -2081,10 +2234,10 @@ End Function
 
 ' The Files list's Invoices: "3 of 3", or "2 of 3, waiting on BOL 80002".
 Private Function InvoicesCell(ByVal p As Long, ByRef clr As Long) As String
-    Dim r As Long, have As Long
+    Dim r As Variant, have As Long
     clr = 0
-    For r = 1 To mNRow
-        If mRow(r).Pkt = p And mRow(r).HasVI Then have = have + 1
+    For Each r In mPkt(p).Rows
+        If mRow(r).HasVI Then have = have + 1
     Next r
     InvoicesCell = have & " of " & mPkt(p).NRows
     If Len(mPkt(p).VIMissing) > 0 And FolderExists(mPkt(p).Folder) Then
@@ -2121,7 +2274,10 @@ Private Sub WriteHowTo()
         Set ws = mBook.Worksheets.Add(Before:=mBook.Worksheets(1))
         ws.Name = HOWTO_SHEET
     End If
+    ' to the front; a protected workbook leaves it where it is
+    On Error Resume Next
     If ws.Index <> 1 Then ws.Move Before:=mBook.Worksheets(1)
+    On Error GoTo 0
     ws.Cells.UnMerge
     ws.Cells.Clear
     ws.Rows.RowHeight = ws.StandardHeight
@@ -2132,48 +2288,56 @@ Private Sub WriteHowTo()
     ws.Columns(4).ColumnWidth = 70
     ws.Rows(1).RowHeight = 30
 
-    ws.Range("B1").Value = "GA refunds: MF-12 packets, Outlook drafts, portal entry, one month at a time"
+    ws.Range("B1").Value = "GA refunds: MF-12 packets, Outlook drafts, portal entry, every open month at once"
     ws.Range("B1").Font.Bold = True
     ws.Range("B1").Font.Size = 18
+    ws.Range("B2").Value = VERSION_TEXT
+    ws.Range("B2").Font.Size = 9
+    ws.Range("B2").Font.Color = &H808080
     HowToButton ws, 3, "btnBuild", "1.  Build packets", "Refunds1_BuildPackets", _
         "After you paste new refunds, or save invoices in INBOX", _
-        "Makes the folders, files the invoices from INBOX, fills the MF-12s, and draws CHECK and ENTRY. " & _
+        "Makes every open month's folders, files the invoices from INBOX, fills the MF-12s, and draws CHECK and ENTRY. " & _
         "Click it any time: a second click changes nothing."
     HowToButton ws, 4, "btnDrafts", "2.  Make drafts", "Refunds2_MakeDrafts", _
         "When CHECK says Ready: click Make drafts", _
         "Makes one Outlook draft per supplier per month, its MF-12s and VIs attached. Nothing is sent."
     HowToButton ws, 5, "btnFiled", "3.  Mark filed", "Refunds3_MarkFiled", _
         "Once ENTRY is keyed into the Georgia portal", _
-        "Stamps today's date as Filed Date on every packet on ENTRY, so they drop off. It asks first."
+        "Asks Yes or No for each month on ENTRY. Yes stamps today's date as Filed Date on that month's packets " & _
+        "and moves their rows to Refunds Filed. No leaves them on ENTRY for another day."
     r = 6
-    r = HowToLine(ws, r, "It works one month at a time: every button asks which month, and touches only that month's rows. " & _
-        "Each click checks that month again.", False)
+    r = HowToLine(ws, r, "Every button works every open month at once, so there's no month to pick. " & _
+        "Each click checks every month again.", False)
     ws.Cells(r - 1, 2).Font.Italic = True
     r = r + 1
 
     r = HowToLine(ws, r, "Each month", True)
     r = HowToLine(ws, r, "1. New refunds: paste the refund report's rows at the bottom of Refunds Due, under the rows already there.", False)
     r = HowToLine(ws, r, "2. Invoices: save each load's invoices in INBOX as ""12345 VI"" and ""12345 CI"" (12345 is the BOL).", False)
-    r = HowToLine(ws, r, "3. Click Build packets and pick the month. It files the invoices and fills the MF-12s; CHECK shows where each stands.", False)
+    r = HowToLine(ws, r, "3. Click Build packets. It files the invoices and fills the MF-12s; CHECK shows where each stands.", False)
     r = HowToLine(ws, r, "4. When CHECK says Ready, click Make drafts, look each draft over in Outlook, and send it yourself.", False)
     r = HowToLine(ws, r, "5. It comes back: save the notarized MF-12 in its packet folder with NOTARIZED in the name.", False)
-    r = HowToLine(ws, r, "6. File it: key ENTRY into the Georgia portal, upload what its banner says, then click Mark filed.", False)
-    r = HowToLine(ws, r, "7. The state pays: type the Refund Receive Date; the next click on that month moves those rows to Refunds Received.", False)
+    r = HowToLine(ws, r, "6. File it: key ENTRY into the Georgia portal, upload what its banner says, then click Mark filed; it asks per month.", False)
+    r = HowToLine(ws, r, "7. The state pays: type the Refund Receive Date on Refunds Filed; the next click moves the rows to Refunds Received.", False)
     r = r + 1
     r = HowToLine(ws, r, "The tabs", True)
-    r = HowToLine(ws, r, "SETUP: the company's details, the packets folder, the template, the month to work, the refund types and " & _
-        "the email words.", False)
+    r = HowToLine(ws, r, "SETUP: the company's details, the packets folder, the template, the refund types and the email words.", False)
     r = HowToLine(ws, r, "CHECK: where everything stands. The bar on top says if anything needs you; then each email and each packet.", False)
-    r = HowToLine(ws, r, "ENTRY: the typing sheet for the Georgia portal, one filing per month and refund type. Your x's in Keyed stay.", False)
+    r = HowToLine(ws, r, "ENTRY: the typing sheet for the Georgia portal, one filing per month and refund type. Your x's in Keyed stay. " & _
+        "A late supplier shows as a later filing.", False)
     r = HowToLine(ws, r, "Corp License Number: the suppliers. The Corp name prints on the MF-12 as typed; a new Short Name renames " & _
         "open folders.", False)
-    r = HowToLine(ws, r, "Refunds Due: every refund still out. Refunds Received: the ones the state has paid.", False)
+    r = HowToLine(ws, r, "Refunds Due: refunds not filed yet. A row with a Filed Date typed in moves to Refunds Filed on the next click.", False)
+    r = HowToLine(ws, r, "Refunds Filed: filed and waiting on Georgia. Type the Refund Receive Date here when the state pays.", False)
+    r = HowToLine(ws, r, "Refunds Received: what the state has paid. All three tabs have your columns, and a row is never on two.", False)
     r = r + 1
     r = HowToLine(ws, r, "Good to know", True)
     r = HowToLine(ws, r, "It never sends an email, never deletes a file, and never writes over one.", False)
     r = HowToLine(ws, r, "A problem holds only its own packet or email. The rest still get built, and CHECK says what to fix.", False)
+    r = HowToLine(ws, r, "To leave a packet out, type an x in Omit beside it on CHECK: its email gets no draft, it stays off " & _
+        "ENTRY, and Mark filed never stamps it. To bring it back, clear the x; the next click picks it up.", False)
     r = HowToLine(ws, r, "A date you typed in a status column is never changed, and filed packets keep their names.", False)
-    r = HowToLine(ws, r, "Other months' rows, and rows sent by hand (MF-12 Sent filled in, no packet from this macro), are left alone.", False)
+    r = HowToLine(ws, r, "Rows sent by hand (MF-12 Sent filled in, no packet from this macro) are left alone, in every month.", False)
     r = r + 1
     r = HowToLine(ws, r, "First time only", True)
     r = HowToLine(ws, r, "1. This goes in the GA tracking workbook, the one with Refunds Due and Corp License Number. " & _
@@ -2252,27 +2416,31 @@ End Sub
 ' back notarized and not filed yet (a held one stays on CHECK), one filing per period and refund
 ' type (one MFD-33 each) with its suppliers inside, the columns in the portal's own order, the
 ' rows in the order they sit on the form, a running total that starts over at each filing, and a
-' total under each block. An x typed in Keyed stays on its row when the sheet is drawn again.
+' total under each block. A late supplier's packet, after the rest of its month went in, is a
+' filing of its own, its banner saying so. An x typed in Keyed stays on its row when the sheet
+' is drawn again.
 ' Values only. Redrawn every run.
 Private Sub WriteEntry()
     Dim ws As Worksheet, r As Long, p As Long, i As Long, k As Long, ix As Variant, order As Variant, s As Long, t As Long
-    Dim g As Double, a As Double, fg As Double, fa As Double, formNo As Long, slot As Long, head As String
+    Dim g As Double, a As Double, fg As Double, fa As Double, formNo As Long, first As Long, last As Long, j As Long, head As String
     Dim curT As Long, curPer As Long, bannerRow As Long, tg As Double, ta As Double, tRows As Long, tForms As Long, tPkts As Long
-    Dim shown As Long, runTot As Double, marks As Object, seen As Object, key As String
+    Dim shown As Long, runTot As Double, marks As Object, seen As Object, key As String, vals() As Variant
+    Dim filedBefore As Object, earlier As Date, oldMarks As Object
 
     Set ws = SheetNamed(ENTRY_SHEET)
     If ws Is Nothing Then
         Set ws = mBook.Worksheets.Add(After:=mBook.Worksheets(mBook.Worksheets.Count))
         ws.Name = ENTRY_SHEET
     End If
-    Set marks = MonthMarks(ws)
-    Set seen = CreateObject("Scripting.Dictionary")
+    Set marks = KeyedMarks(ws)
+    Set oldMarks = LastVersionMarks()
+    Set seen = NewLookup()
     ws.Cells.UnMerge
     ws.Cells.Clear
     ws.Rows.RowHeight = ws.StandardHeight
     ws.Cells.Font.Size = 10
 
-    ws.Range("A1").Value = "Portal entry, " & MonthWords(mMonth) & ": every packet back notarized and not filed yet"
+    ws.Range("A1").Value = "Portal entry: every packet back notarized and not filed yet"
     ws.Range("A1").Font.Bold = True
     ws.Range("A1").Font.Size = 16
     ws.Range("A2").Font.Size = 11
@@ -2280,7 +2448,8 @@ Private Sub WriteEntry()
         "Type each row into the Georgia portal left to right, and put an x in Keyed as you go. Exempt Portion stays blank. " & _
         "Tax Paid to Seller is the gross refund on every row, even for a NET supplier; NET is only on its MF-12. " & _
         "The running total starts over at each filing, so if the portal's total is off you can find the row. " & _
-        "Held packets aren't here; CHECK says why. When it's all keyed, click Mark filed on the HOW TO tab. " & _
+        "Held and omitted packets aren't here; CHECK says why. When a month is keyed, click Mark filed on the HOW TO tab; " & _
+        "it asks month by month. " & _
         "Built " & Format$(Now, "m/d/yyyy h:nn AM/PM") & "."
     With ws.Range("A2:J2")
         .Merge
@@ -2291,6 +2460,7 @@ Private Sub WriteEntry()
     r = 4
 
     order = PacketOrder()
+    Set filedBefore = LatestFiled()
     curT = 0: curPer = 0
     For i = 1 To mNPkt
         p = order(i)
@@ -2299,15 +2469,17 @@ Private Sub WriteEntry()
             s = mPkt(p).Sup
             t = mPkt(p).TypeNo
             ' A new period or refund type: close the last filing with its MFD-33 total, open this one
-            ' with a banner and the line on what to upload. Both are filled in once the filing is done
-            ' (see EntryGroupClose).
+            ' with a banner, a line when part of its month went in already, and the line on what to
+            ' upload. They're filled in once the filing is done (see EntryGroupClose).
             If t <> curT Or mPkt(p).PerKey <> curPer Then
-                If curT > 0 Then r = EntryGroupClose(ws, r, curT, curPer, bannerRow, tg, ta, tRows, tForms, tPkts)
+                If curT > 0 Then r = EntryGroupClose(ws, r, curT, curPer, bannerRow, earlier, tg, ta, tRows, tForms, tPkts)
                 curT = t
                 curPer = mPkt(p).PerKey
+                earlier = 0
+                If filedBefore.Exists(FiledKey(curPer, curT)) Then earlier = filedBefore(FiledKey(curPer, curT))
                 bannerRow = r
                 ws.Rows(r).RowHeight = 28
-                r = r + 3
+                r = r + IIf(earlier > 0, 4, 3)
                 tg = 0: ta = 0: tRows = 0: tForms = 0: tPkts = 0: runTot = 0
             End If
             head = mSup(s).ShortName & " (" & mPkt(p).PName & "), " & mPkt(p).NRows & " row" & IIf(mPkt(p).NRows = 1, "", "s")
@@ -2325,38 +2497,46 @@ Private Sub WriteEntry()
             tRows = tRows + mPkt(p).NRows: tForms = tForms + mPkt(p).NForms: tPkts = tPkts + 1
             r = TableHead(ws, r, Split(ENTRY_HEADS, "|"))
             ix = PacketRows(p)
-            g = 0: a = 0: fg = 0: fa = 0: formNo = 1: slot = 0
-            For k = 1 To UBound(ix)
-                With mRow(ix(k))
-                    key = LoadKey(.License, .Inv, .InvDate, .Gallons)
-                    seen(key) = seen(key) + 1
-                    key = key & "|" & seen(key)
-                    If marks.Exists(key) Then ws.Cells(r, 1).Value = marks(key)
-                    ws.Cells(r, 1).HorizontalAlignment = xlCenter
-                    ws.Cells(r, 2).Value = mSup(s).Corp
-                    ws.Cells(r, 2).ShrinkToFit = True
-                    ws.Cells(r, 3).NumberFormat = "@"
-                    ws.Cells(r, 3).Value = .License
-                    ws.Cells(r, 4).NumberFormat = "mm/dd/yyyy"
-                    ws.Cells(r, 4).Value = .InvDate
-                    ws.Cells(r, 5).NumberFormat = "@"
-                    ws.Cells(r, 5).Value = .Inv
-                    ws.Cells(r, 6).NumberFormat = GalFormat(.Gallons)
-                    ws.Cells(r, 6).Value = .Gallons
-                    ' Always the gross Refund, never TTL: the state takes gross on the portal and
-                    ' the MFD-33; the NET figure is only for the supplier's own MF-12.
-                    ws.Cells(r, 7).NumberFormat = "#,##0.00"
-                    ws.Cells(r, 7).Value = Round(.Refund, 2)
-                    ws.Cells(r, 9).Value = Trim$(.FuelOpt)
-                    runTot = Round(runTot + Round(.Refund, 2), 2)
-                    ws.Cells(r, 10).NumberFormat = "#,##0.00"
-                    ws.Cells(r, 10).Value = runTot
-                    g = g + .Gallons: a = a + .Refund
-                    fg = fg + .Gallons: fa = fa + .Refund
-                End With
-                r = r + 1
-                slot = slot + 1
-                If mPkt(p).NForms > 1 And (slot = ROWS_PER_FORM Or k = UBound(ix)) Then
+            g = 0: a = 0
+            ' one MF-12's rows at a time, written in one go, then its end line when there's more than one
+            For formNo = 1 To mPkt(p).NForms
+                first = (formNo - 1) * ROWS_PER_FORM + 1
+                last = formNo * ROWS_PER_FORM
+                If last > UBound(ix) Then last = UBound(ix)
+                ReDim vals(1 To last - first + 1, 1 To 10)
+                fg = 0: fa = 0
+                For k = first To last
+                    j = k - first + 1
+                    With mRow(ix(k))
+                        key = LoadKey(.License, .Inv, .InvDate, .Gallons)
+                        seen(key) = seen(key) + 1
+                        key = key & "|" & seen(key)
+                        If marks.Exists(key) Then vals(j, 1) = marks(key)
+                        If oldMarks.Exists(key) Then           ' its load is on ENTRY now: the x goes back
+                            If IsEmpty(vals(j, 1)) Then vals(j, 1) = oldMarks(key)
+                            oldMarks.Remove key
+                        End If
+                        vals(j, 2) = mSup(s).Corp
+                        vals(j, 3) = .License
+                        vals(j, 4) = .InvDate
+                        vals(j, 5) = .Inv
+                        vals(j, 6) = .Gallons
+                        ' Always the gross Refund, never TTL: the state takes gross on the portal and
+                        ' the MFD-33; the NET figure is only for the supplier's own MF-12.
+                        vals(j, 7) = Round(.Refund, 2)
+                        vals(j, 9) = Trim$(.FuelOpt)
+                        runTot = Round(runTot + Round(.Refund, 2), 2)
+                        vals(j, 10) = runTot
+                        g = g + .Gallons: a = a + .Refund
+                        fg = fg + .Gallons: fa = fa + .Refund
+                    End With
+                Next k
+                EntryRowsOut ws, r, vals
+                For k = first To last
+                    If GalFormat(mRow(ix(k)).Gallons) <> "#,##0" Then ws.Cells(r + k - first, 6).NumberFormat = GalFormat(mRow(ix(k)).Gallons)
+                Next k
+                r = r + last - first + 1
+                If mPkt(p).NForms > 1 Then
                     ws.Cells(r, 2).Value = "end of MF-12 (" & formNo & " of " & mPkt(p).NForms & ")"
                     ws.Cells(r, 6).NumberFormat = GalFormat(fg)
                     ws.Cells(r, 6).Value = Round(fg, 3)
@@ -2365,9 +2545,8 @@ Private Sub WriteEntry()
                     ws.Range(ws.Cells(r, 1), ws.Cells(r, 10)).Font.Italic = True
                     ws.Range(ws.Cells(r, 1), ws.Cells(r, 10)).Interior.Color = GRAY
                     r = r + 1
-                    formNo = formNo + 1: slot = 0: fg = 0: fa = 0
                 End If
-            Next k
+            Next formNo
             ws.Cells(r, 2).Value = "Total for " & mPkt(p).PName & ", " & mPkt(p).NRows & " row" & IIf(mPkt(p).NRows = 1, "", "s")
             ws.Cells(r, 6).NumberFormat = GalFormat(g)
             ws.Cells(r, 6).Value = Round(g, 3)
@@ -2382,7 +2561,8 @@ Private Sub WriteEntry()
             r = r + 2
         End If
     Next i
-    If curT > 0 Then r = EntryGroupClose(ws, r, curT, curPer, bannerRow, tg, ta, tRows, tForms, tPkts)
+    If curT > 0 Then r = EntryGroupClose(ws, r, curT, curPer, bannerRow, earlier, tg, ta, tRows, tForms, tPkts)
+    KeepLastVersionMarks oldMarks
     If shown = 0 Then
         ws.Cells(r, 1).Value = "Nothing to key yet. A packet shows here once its notarized MF-12 is saved in its folder " & _
             "(NOTARIZED at the end of the name), and drops off when you click Mark filed."
@@ -2426,13 +2606,30 @@ Private Sub WriteEntry()
     On Error GoTo 0
 End Sub
 
+' One MF-12's invoice rows on ENTRY, all in one go: each column's look first, so a license or an
+' invoice number stays as typed, then the values. Gallons show whole here; the caller gives a
+' row with part of a gallon its three places.
+Private Sub EntryRowsOut(ws As Worksheet, ByVal r As Long, vals As Variant)
+    Dim n As Long
+    n = UBound(vals, 1)
+    ws.Range(ws.Cells(r, 1), ws.Cells(r + n - 1, 1)).HorizontalAlignment = xlCenter
+    ws.Range(ws.Cells(r, 2), ws.Cells(r + n - 1, 2)).ShrinkToFit = True
+    ws.Range(ws.Cells(r, 3), ws.Cells(r + n - 1, 3)).NumberFormat = "@"
+    ws.Range(ws.Cells(r, 4), ws.Cells(r + n - 1, 4)).NumberFormat = "mm/dd/yyyy"
+    ws.Range(ws.Cells(r, 5), ws.Cells(r + n - 1, 5)).NumberFormat = "@"
+    ws.Range(ws.Cells(r, 6), ws.Cells(r + n - 1, 6)).NumberFormat = "#,##0"
+    ws.Range(ws.Cells(r, 7), ws.Cells(r + n - 1, 7)).NumberFormat = "#,##0.00"
+    ws.Range(ws.Cells(r, 10), ws.Cells(r + n - 1, 10)).NumberFormat = "#,##0.00"
+    ws.Range(ws.Cells(r, 1), ws.Cells(r + n - 1, 10)).Value = vals
+End Sub
+
 ' The x's (or anything else) typed in Keyed, by the load on their row: its license, invoice
 ' number, date and gallons, so the next drawing puts each back beside its load even when the
 ' order changes. Only loads alike in all four go by which of them it is.
 Private Function KeyedMarks(ws As Worksheet) As Object
     Dim d As Object, seen As Object, r As Long, last As Long, key As String, ours As Boolean, heads As Variant
-    Set d = CreateObject("Scripting.Dictionary")
-    Set seen = CreateObject("Scripting.Dictionary")
+    Set d = NewLookup()
+    Set seen = NewLookup()
     Set KeyedMarks = d
     heads = Split(ENTRY_HEADS, "|")
     On Error GoTo Done
@@ -2450,54 +2647,62 @@ Private Function KeyedMarks(ws As Worksheet) As Object
 Done:
 End Function
 
-' The x's to put back on ENTRY as it's drawn for the month to work. ENTRY's own x's when it
-' showed this month already; else they're kept on a hidden tab, Keyed marks, under the month
-' it showed, and that tab's x's for this month come back. So x's typed on August's ENTRY are
-' still there after a click on September and back on August.
-Private Function MonthMarks(ws As Worksheet) As Object
-    Dim onSheet As Object, out As Object, others As Object, ms As Worksheet, drawnFor As Long, r As Long, k As Variant
-
-    Set onSheet = KeyedMarks(ws)
-    Set out = CreateObject("Scripting.Dictionary")
-    Set others = CreateObject("Scripting.Dictionary")
-    Set MonthMarks = out
-    On Error GoTo NoTab
+' The x's the last version kept on its hidden Keyed marks tab, for months its ENTRY wasn't
+' showing, by load the way KeyedMarks has them. Each goes back once its load is on ENTRY.
+Private Function LastVersionMarks() As Object
+    Dim out As Object, ms As Worksheet, r As Long
+    Set out = NewLookup()
+    Set LastVersionMarks = out
     Set ms = SheetNamed(MARKS_SHEET)
-    If ms Is Nothing Then
-        Set ms = mBook.Worksheets.Add(After:=mBook.Worksheets(mBook.Worksheets.Count))
-        ms.Name = MARKS_SHEET
-        ms.Visible = xlSheetVeryHidden
-    End If
-    drawnFor = CLng(Val(CStr(ms.Range("B1").Value)))
-    If drawnFor = 0 Then drawnFor = mMonth            ' drawn before this tab was kept: take its x's as this month's
+    If ms Is Nothing Then Exit Function
+    On Error GoTo Done
     r = 3
     Do While Len(CStr(ms.Cells(r, 1).Value)) > 0
-        If CLng(Val(CStr(ms.Cells(r, 3).Value))) = mMonth Then
-            out(CStr(ms.Cells(r, 1).Value)) = ms.Cells(r, 2).Value
-        Else
-            others(CStr(ms.Cells(r, 3).Value) & "#" & CStr(ms.Cells(r, 1).Value)) = ms.Cells(r, 2).Value
-        End If
+        out(CStr(ms.Cells(r, 1).Value)) = ms.Cells(r, 2).Value
         r = r + 1
     Loop
-    For Each k In onSheet.Keys
-        If drawnFor = mMonth Then out(k) = onSheet(k) Else others(drawnFor & "#" & k) = onSheet(k)
-    Next k
-    ms.Cells.Clear
-    ms.Columns(1).NumberFormat = "@"
-    ms.Range("A1").Value = "ENTRY shows"
-    ms.Range("B1").Value = mMonth
-    ms.Range("A2").Value = "x's typed on another month's ENTRY, put back when that month is picked again"
-    r = 3
-    For Each k In others.Keys
-        ms.Cells(r, 1).Value = Mid$(k, InStr(k, "#") + 1)
-        ms.Cells(r, 2).Value = others(k)
-        ms.Cells(r, 3).Value = Left$(k, InStr(k, "#") - 1)
-        r = r + 1
-    Next k
-    Exit Function
-NoTab:
-    Set MonthMarks = onSheet         ' a workbook that won't take the tab (protected, say): ENTRY's own x's
+Done:
 End Function
+
+' What's left of those once ENTRY is drawn: an x whose load is still open waits on the tab for
+' a later click; one whose load isn't open any more (filed or paid) is dropped. The tab goes
+' once it's empty; if it won't go (a protected workbook), it's emptied instead.
+Private Sub KeepLastVersionMarks(rest As Object)
+    Dim ms As Worksheet, openLoads As Object, i As Long, k As Variant, r As Long, alerts As Boolean, cut As Long
+
+    Set ms = SheetNamed(MARKS_SHEET)
+    If ms Is Nothing Then Exit Sub
+    Set openLoads = NewLookup()
+    For i = 1 To mNRow
+        openLoads(LoadKey(mRow(i).License, mRow(i).Inv, mRow(i).InvDate, mRow(i).Gallons)) = True
+    Next i
+    For Each k In rest.Keys
+        cut = InStrRev(k, "|")                ' the load, without which of its look-alikes it is
+        If cut = 0 Then cut = Len(k) + 1
+        If Not openLoads.Exists(Left$(k, cut - 1)) Then rest.Remove k
+    Next k
+    On Error Resume Next
+    If rest.Count = 0 Then
+        alerts = Application.DisplayAlerts
+        Application.DisplayAlerts = False
+        ms.Visible = xlSheetHidden
+        ms.Delete
+        Application.DisplayAlerts = alerts
+        If Not SheetNamed(MARKS_SHEET) Is Nothing Then ms.Cells.Clear
+    Else
+        ms.Range(ms.Cells(1, 1), ms.Cells(ms.Rows.Count, 3)).ClearContents
+        ms.Range("A1").Value = "Keyed x's the last version kept, for loads not on ENTRY yet. Each goes back beside its load " & _
+            "when it shows there, and this tab goes once they're all back."
+        r = 3
+        For Each k In rest.Keys
+            ms.Cells(r, 1).NumberFormat = "@"
+            ms.Cells(r, 1).Value = k
+            ms.Cells(r, 2).Value = rest(k)
+            r = r + 1
+        Next k
+    End If
+    On Error GoTo 0
+End Sub
 
 ' One load on ENTRY, the way the Keyed x's find it again: license, invoice number, date, gallons.
 Private Function LoadKey(ByVal lic As String, ByVal inv As String, ByVal d As Variant, ByVal gal As Variant) As String
@@ -2507,12 +2712,14 @@ Private Function LoadKey(ByVal lic As String, ByVal inv As String, ByVal d As Va
 End Function
 
 ' Closes a filing on ENTRY: the MFD-33 total line, two blank rows, and the banner above the
-' filing filled in with what it holds, with the line on what to upload under it. Hands back the
-' next row.
+' filing filled in with what it holds. Under the banner, when rows of its month and refund type
+' were filed before (earlier is their latest Filed Date, 0 if none), a line saying it's a later
+' filing; then the line on what to upload. Hands back the next row.
 Private Function EntryGroupClose(ws As Worksheet, ByVal r As Long, ByVal t As Long, ByVal perKey As Long, ByVal bannerRow As Long, _
-    ByVal tg As Double, ByVal ta As Double, ByVal tRows As Long, ByVal tForms As Long, ByVal tPkts As Long) As Long
-    Dim txt As String, when As String
-    when = MonthName(perKey Mod 100) & " " & (perKey \ 100)
+    ByVal earlier As Date, ByVal tg As Double, ByVal ta As Double, ByVal tRows As Long, ByVal tForms As Long, ByVal tPkts As Long) As Long
+    Dim txt As String, when As String, uploadRow As Long, mon As String
+    when = MonthAndYear(perKey)
+    mon = MonthName(perKey Mod 100)
     ws.Cells(r, 2).Value = "MFD-33 total, " & when & " " & mTypePhrase(t) & ", " & tRows & " row" & IIf(tRows = 1, "", "s") & _
         " on " & tForms & " MF-12" & IIf(tForms = 1, "", "s")
     ws.Range(ws.Cells(r, 2), ws.Cells(r, 5)).Merge
@@ -2541,10 +2748,24 @@ Private Function EntryGroupClose(ws As Worksheet, ByVal r As Long, ByVal t As Lo
         .Interior.Color = BLUE_DARK
         .VerticalAlignment = xlCenter
     End With
+    uploadRow = bannerRow + 1
+    If earlier > 0 Then
+        txt = "A later filing for " & mon & "."
+        With ws.Range(ws.Cells(uploadRow, 1), ws.Cells(uploadRow, 10))
+            .Merge
+            .Value = txt & " The rest of " & mon & " went in " & Format$(earlier, "m/d/yyyy") & "."
+            .Font.Size = 11
+            .Interior.Color = BLUE_PALE
+            .VerticalAlignment = xlCenter
+        End With
+        ws.Cells(uploadRow, 1).Characters(1, Len(txt)).Font.Bold = True
+        ws.Rows(uploadRow).RowHeight = 18
+        uploadRow = uploadRow + 1
+    End If
     txt = "Upload with it: the " & IIf(tForms = 1, "notarized MF-12", tForms & " notarized MF-12s") & _
         " as MF-12 refund waiver, the VI+CI combos from the Upload folder of " & _
         IIf(tPkts = 1, "its packet", "each of its " & tPkts & " packets") & ", and the signed MFD-33 as refund attachment."
-    With ws.Range(ws.Cells(bannerRow + 1, 1), ws.Cells(bannerRow + 1, 10))
+    With ws.Range(ws.Cells(uploadRow, 1), ws.Cells(uploadRow, 10))
         .Merge
         .Value = txt
         .Font.Size = 11
@@ -2552,7 +2773,7 @@ Private Function EntryGroupClose(ws As Worksheet, ByVal r As Long, ByVal t As Lo
         .WrapText = True
         .VerticalAlignment = xlCenter
     End With
-    ws.Rows(bannerRow + 1).RowHeight = 30
+    ws.Rows(uploadRow).RowHeight = 30
     EntryGroupClose = r + 3
 End Function
 
@@ -2595,12 +2816,12 @@ Private Function AskFolder(ByVal title As String) As String
     If fd.Show = -1 Then AskFolder = fd.SelectedItems(1)
 End Function
 
-Private Function AskYes(ByVal prompt As String) As Boolean
+Private Function AskYes(ByVal prompt As String, Optional ByVal title As String = "GA refunds") As Boolean
     If mQuiet Then
         mNotes = mNotes & "asked: " & Replace(prompt, vbLf, " / ") & vbLf
         AskYes = (LCase$(NextAnswer()) = "yes")
     Else
-        AskYes = (MsgBox(prompt, vbYesNo + vbQuestion, "GA refunds") = vbYes)
+        AskYes = (MsgBox(prompt, vbYesNo + vbQuestion, title) = vbYes)
     End If
 End Function
 
@@ -2642,16 +2863,16 @@ End Function
 
 ' Every file in a folder (not subfolders), as an array from 1, or Empty.
 Private Function ListFiles(ByVal folder As String) As Variant
-    Dim found() As String, n As Long, f As String
+    Dim found() As String, n As Long, f As String, room As Long
     If Not FolderExists(folder) Then Exit Function
     f = Dir(folder & "\*", vbNormal Or vbReadOnly)
     Do While Len(f) > 0
         n = n + 1
-        ReDim Preserve found(1 To n)
+        If NeedsRoom(n, room) Then ReDim Preserve found(1 To room)
         found(n) = f
         f = Dir()
     Loop
-    If n > 0 Then ListFiles = found
+    If n > 0 Then ReDim Preserve found(1 To n): ListFiles = found
 End Function
 
 Private Function FileExists(ByVal p As String) As Boolean
@@ -2689,20 +2910,20 @@ End Sub
 
 ' Every folder in a folder, as an array from 1, or Empty.
 Private Function ListFolders(ByVal fld As String) As Variant
-    Dim found() As String, n As Long, f As String
+    Dim found() As String, n As Long, f As String, room As Long
     If Not FolderExists(fld) Then Exit Function
     f = Dir(fld & "\*", vbDirectory)
     Do While Len(f) > 0
         If f <> "." And f <> ".." Then
             If FolderExists(fld & "\" & f) Then
                 n = n + 1
-                ReDim Preserve found(1 To n)
+                If NeedsRoom(n, room) Then ReDim Preserve found(1 To room)
                 found(n) = f
             End If
         End If
         f = Dir()
     Loop
-    If n > 0 Then ListFolders = found
+    If n > 0 Then ReDim Preserve found(1 To n): ListFolders = found
 End Function
 
 ' The last part of a path: the folder or file's own name.

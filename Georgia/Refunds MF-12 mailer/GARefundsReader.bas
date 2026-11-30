@@ -1,8 +1,9 @@
-' Version 1
-' GA refunds, the reader: reads SETUP, Refunds Due, Corp License Number and Refunds Received
-' into rows, suppliers, packets and emails, and writes back only to those tabs. It never
+' Version 2
+' GA refunds, the reader: reads SETUP, Corp License Number and the three refund tabs (Refunds
+' Due, Refunds Filed, Refunds Received) into rows, suppliers, packets and emails, and writes
+' back only to those tabs, moving each row along them as it's filed and paid. It never
 ' touches a folder, a file or Outlook; GARefundsWorker does that. A packet is a license, a
-' refund type and a period; the Short Name only labels it.
+' refund type and a period; the Short Name only labels it. Every open month is read at once.
 
 Option Explicit
 Option Private Module
@@ -13,13 +14,13 @@ Public Const CHECK_SHEET As String = "CHECK"
 Public Const ENTRY_SHEET As String = "ENTRY"
 Public Const HOWTO_SHEET As String = "HOW TO"
 Public Const CONTACTS_SHEET As String = "Corp License Number"
+Private Const DUE_SHEET As String = "Refunds Due"      ' found by how its name starts, like Refunds Due to XYZ
+Private Const FILED_SHEET As String = "Refunds Filed"
 Private Const RECEIVED_SHEET As String = "Refunds Received"
 Public Const TEMPLATE_NAME As String = "mf12_template.pdf"
 
 ' Words on SETUP
 Private Const PACKETS_HINT As String = "Each period gets its own folder inside it, like 2026-08 August, and INBOX sits here too."
-Private Const MONTH_NOTE As String = "Only this month's rows are worked. Every button asks for the month: " & _
-    "Build packets fills in the newest month with open rows, Make drafts and Mark filed fill in this one."
 Private Const TYPE_WORD_HEAD As String = "Name in folders and files"
 Private Const OLD_PREFIX_HEAD As String = "Old folder prefix"
 Private Const TYPE_NOTE As String = "A refund type the list doesn't have shows up on CHECK. Add it on a yellow line: the words " & _
@@ -118,6 +119,7 @@ Public Type RMail
     Drafted As Date          ' when this click made its draft, 0 if it didn't
     Files As String
     MB As Double
+    Pkts As Collection       ' its packets, in the order they were made
 End Type
 
 Public Type RPkt
@@ -141,6 +143,8 @@ Public Type RPkt
     Stage As Long
     MailForms As Long        ' filled in by the worker: the MF-12s and invoices its email attaches
     MailInvoices As Long
+    Rows As Collection       ' its rows, in Refunds Due's order
+    FormOrder As Variant     ' its rows in the order they go on the form, sorted the first time it's asked
 End Type
 
 Public Type RLook
@@ -152,20 +156,34 @@ Public Type RLook
     Items As String          ' each thing it names, one to a line
 End Type
 
+' The lists, each with how many it holds. Each grows in chunks (see NeedsRoom), so it can be
+' longer than that; the room is how long it is.
 Public mRow() As RRow, mNRow As Long
 Public mSup() As RSup, mNSup As Long
 Public mMail() As RMail, mNMail As Long
 Public mPkt() As RPkt, mNPkt As Long
 Public mLook() As RLook, mNLook As Long
 Public mTypeText() As String, mTypeWord() As String, mTypePrefix() As String, mTypePhrase() As String, mNType As Long
+Private mRoomRow As Long, mRoomSup As Long, mRoomMail As Long, mRoomPkt As Long, mRoomLook As Long, mRoomType As Long
+
+' Lookups, filled in as the lists are: each finds its thing without going down a list
+Private mSupByLic As Object      ' a license, as LicenseKey has it: its supplier
+Private mMailByKey As Object     ' a supplier and period, as MailKey has it: its email
+Private mPktByKey As Object      ' a packet's Key: its packet
+Private mRowsByBol As Object     ' a BOL, as BolKey has it: its rows, in Refunds Due's order
+Private mTypeByText As Object    ' the report's words for a refund type, squashed: its first line on SETUP
+Private mTypeByWord As Object    ' a refund type's name in folders and files, in capitals: its first line on SETUP
+Private mOpenKeys As Object      ' every packet an open row is in, even one that can't be made this click
+Private mLookByLine As Object    ' a Needs you line's words and detail: its place in mLook
+Private mLookByStart As Object   ' how a many-things line starts, and its fix: its place in mLook
+Private mLookThings As Object    ' a many-things line's place and one thing it names: True
 
 Public mBook As Workbook
-Public mByHand As Long          ' this month's open rows sent by hand, with no packet from this macro, left alone
+Public mByHand As Long          ' open rows sent by hand, with no packet from this macro, left alone
 Public mHandRows As Object      ' their sheet rows, found once the click has looked in the folders
-Public mOtherBols As Object     ' the BOLs of other months' open rows, so their INBOX files wait for that month
 Public mShortsFilled As Long    ' Short Names filled in from the Corp name this click
 Public mPeriodNote As String    ' periods it couldn't read and went by the invoice date for, for under CHECK's bar
-Private mPaidStuck As String    ' paid rows Refunds Received couldn't take this click, one to a line
+Private mStuck As String        ' rows the next tab couldn't take this click, one to a line: the tab|paid or filed|the row
 Public mStage As String         ' what it's doing, for the line on CHECK if something goes wrong
 
 ' The kinds of list SortList sorts
@@ -176,7 +194,7 @@ Public Const SORT_NAMES As Long = 4      ' plain names, any capitals
 
 ' from SETUP
 Private mBuyer As String, mAddress As String, mCity As String, mState As String, mZip As String
-Public mUs As String, mBase As String, mTemplatePath As String, mMonth As Long
+Public mUs As String, mBase As String, mTemplatePath As String
 Public mSubject As String, mBody As String
 
 ' ======================================================================================
@@ -234,7 +252,6 @@ Private Sub MakeSetupSheet()
     ws.Columns(2).ColumnWidth = 60
     ws.Columns(3).ColumnWidth = 40
     ws.Range("B8").NumberFormat = "@"     ' a ZIP like 02134 keeps its zero
-    ws.Range("B13").NumberFormat = "@"    ' Aug-26 stays a month, not August 26
     ws.Range("A1").Value = "GA refunds setup"
     ws.Range("A1").Font.Bold = True
     ws.Range("A1").Font.Size = 14
@@ -250,15 +267,13 @@ Private Sub MakeSetupSheet()
     ws.Range("C11").Value = PACKETS_HINT
     SetupLine ws, 12, "MF-12 template file", ""
     ws.Range("C12").Value = "Full path to " & TEMPLATE_NAME & ". Filled in for you when the file is in the same folder as this workbook."
-    SetupLine ws, 13, "Month to work", ""
-    ws.Range("C13").Value = MONTH_NOTE
-    SetupLine ws, 15, "Email subject", ">MONTH< >YEAR< GA MF-12 Waiver - >US< / >SUPPLIER<"
-    SetupLine ws, 16, "Email text", NewLetter()
-    ws.Range("B16").WrapText = True
-    ws.Range("C16").Value = LETTER_NOTE
-    ws.Range("C16").WrapText = True
-    ws.Range("C15").Value = FILL_NOTE
-    r = 18
+    SetupLine ws, 14, "Email subject", ">MONTH< >YEAR< GA MF-12 Waiver - >US< / >SUPPLIER<"
+    SetupLine ws, 15, "Email text", NewLetter()
+    ws.Range("B15").WrapText = True
+    ws.Range("C15").Value = LETTER_NOTE
+    ws.Range("C15").WrapText = True
+    ws.Range("C14").Value = FILL_NOTE
+    r = 17
     ws.Cells(r, 1).Value = "Refund type (as the report says it)"
     ws.Cells(r, 2).Value = TYPE_WORD_HEAD
     ws.Cells(r, 3).Value = "Words for the email"
@@ -272,15 +287,15 @@ Private Sub MakeSetupSheet()
     ws.Cells(r + 2, 3).Value = "government customer sales"
     ws.Range(ws.Cells(r + 3, 1), ws.Cells(r + 6, 3)).Interior.Color = YELLOW
     ws.Cells(r + 8, 1).Value = TYPE_NOTE
-    ws.Range("A1:C31").VerticalAlignment = xlTop
-    ws.Rows(16).AutoFit
+    ws.Range("A1:C30").VerticalAlignment = xlTop
+    ws.Rows(15).AutoFit
 End Sub
 
-' An older SETUP sheet: its Month folder line becomes Packets folder, and a Month to work line
-' goes in under the template line. An Oldest period line becomes Month to work, blank, so the
-' click asks. An old refund type list gets names for folders and files.
+' An older SETUP sheet: its Month folder line becomes Packets folder, and a Month to work or
+' Oldest period line goes, since every button works every open month. An old refund type list
+' gets names for folders and files.
 Private Sub UpgradeSetupSheet(ws As Worksheet)
-    Dim r As Long, v As String
+    Dim r As Long, v As String, gone As Variant
     If SetupRow(ws, "packets folder") = 0 Then
         r = SetupRow(ws, "month folder")
         If r > 0 Then
@@ -301,23 +316,10 @@ Private Sub UpgradeSetupSheet(ws As Worksheet)
     End If
     UpgradeTypeList ws
     UpgradeLetter ws
-    If SetupRow(ws, "month to work") = 0 Then
-        r = SetupRow(ws, "oldest period")
-        If r > 0 Then
-            ws.Cells(r, 1).Value = "Month to work"
-            ws.Cells(r, 2).NumberFormat = "@"
-            ws.Cells(r, 2).Value = ""
-            ws.Cells(r, 3).Value = MONTH_NOTE
-        Else
-            r = SetupRow(ws, "mf-12 template")
-            If r > 0 Then
-                ws.Rows(r + 1).Insert
-                SetupLine ws, r + 1, "Month to work", ""
-                ws.Cells(r + 1, 2).NumberFormat = "@"
-                ws.Cells(r + 1, 3).Value = MONTH_NOTE
-            End If
-        End If
-    End If
+    For Each gone In Array("month to work", "oldest period")
+        r = SetupRow(ws, CStr(gone))
+        If r > 0 Then ws.Rows(r).Delete
+    Next gone
 End Sub
 
 ' An old refund type list: its Folder prefix column becomes the name in
@@ -413,7 +415,7 @@ End Sub
 
 ' Returns a list of what's missing, blank when all good.
 Public Function ReadSetup() As String
-    Dim ws As Worksheet, miss As String, r As Long, t As String, m As Long, y As Long, hasOld As Boolean
+    Dim ws As Worksheet, miss As String, r As Long, t As String, hasOld As Boolean
 
     Set ws = SheetNamed(SETUP_SHEET)
     mBuyer = SetupValue(ws, "purchaser name")
@@ -428,8 +430,6 @@ Public Function ReadSetup() As String
     mSubject = SetupValue(ws, "email subject")
     mBody = SetupValue(ws, "email text")
     If Right$(mBase, 1) = "\" Then mBase = Left$(mBase, Len(mBase) - 1)
-    mMonth = 0
-    t = PeriodText(ws.Cells(SetupRow(ws, "month to work"), 2).Value)
 
     If Len(mBuyer) = 0 Then miss = miss & "  Purchaser name" & vbLf
     If Len(mAddress) = 0 Then miss = miss & "  Purchaser street address" & vbLf
@@ -439,7 +439,6 @@ Public Function ReadSetup() As String
     If Len(mUs) = 0 Then miss = miss & "  Company short name for the email subject" & vbLf
     If InStr(mBase, "\") = 0 Then miss = miss & "  Packets folder, a full path like C:\GA Refunds or \\server\share\GA Refunds" & vbLf
     If Len(mTemplatePath) = 0 Then miss = miss & "  MF-12 template file" & vbLf
-    If ParsePeriod(t, m, y) Then mMonth = y * 100 + m Else miss = miss & "  Month to work, a month like Aug-26" & vbLf
     If Len(mSubject) = 0 Then miss = miss & "  Email subject" & vbLf
     If Len(mBody) = 0 Then miss = miss & "  Email text" & vbLf
 
@@ -452,10 +451,15 @@ Public Function ReadSetup() As String
         Do While Len(Trim$(CStr(ws.Cells(r, 1).Value))) > 0
             t = SafeName(CStr(ws.Cells(r, 2).Value))
             mNType = mNType + 1
-            ReDim Preserve mTypeText(1 To mNType): ReDim Preserve mTypeWord(1 To mNType)
-            ReDim Preserve mTypePrefix(1 To mNType): ReDim Preserve mTypePhrase(1 To mNType)
+            If NeedsRoom(mNType, mRoomType) Then
+                ReDim Preserve mTypeText(1 To mRoomType): ReDim Preserve mTypeWord(1 To mRoomType)
+                ReDim Preserve mTypePrefix(1 To mRoomType): ReDim Preserve mTypePhrase(1 To mRoomType)
+            End If
             mTypeText(mNType) = Squash(CStr(ws.Cells(r, 1).Value))
             mTypeWord(mNType) = t
+            ' the first line with these words, or this name, is the one a row goes by
+            If Not mTypeByText.Exists(mTypeText(mNType)) Then mTypeByText.Add mTypeText(mNType), mNType
+            If Not mTypeByWord.Exists(UCase$(t)) Then mTypeByWord.Add UCase$(t), mNType
             If hasOld Then mTypePrefix(mNType) = UCase$(SafeName(CStr(ws.Cells(r, 4).Value)))
             If Len(mTypePrefix(mNType)) = 0 Then
                 If LCase$(t) = "licensed" Then mTypePrefix(mNType) = "LIC"
@@ -495,11 +499,31 @@ End Function
 Public Sub ClearLists(Optional ByVal newClick As Boolean = False)
     Erase mRow, mSup, mMail, mPkt, mLook
     mNRow = 0: mNSup = 0: mNMail = 0: mNPkt = 0: mNLook = 0: mByHand = 0: mPeriodNote = ""
+    mRoomRow = 0: mRoomSup = 0: mRoomMail = 0: mRoomPkt = 0: mRoomLook = 0
+    Set mSupByLic = NewLookup(): Set mMailByKey = NewLookup(): Set mPktByKey = NewLookup(): Set mRowsByBol = NewLookup()
+    Set mOpenKeys = NewLookup()
+    Set mLookByLine = NewLookup(): Set mLookByStart = NewLookup(): Set mLookThings = NewLookup()
     If newClick Then
         Erase mTypeText, mTypeWord, mTypePrefix, mTypePhrase
-        mNType = 0: mShortsFilled = 0: mPaidStuck = ""
+        mNType = 0: mRoomType = 0: mShortsFilled = 0: mStuck = ""
+        Set mTypeByText = NewLookup(): Set mTypeByWord = NewLookup()
     End If
 End Sub
+
+' An empty lookup: a word and what it stands for.
+Public Function NewLookup() As Object
+    Set NewLookup = CreateObject("Scripting.Dictionary")
+End Function
+
+' True when a list holding n has outgrown its room. The room then doubles (16 at the least),
+' and the caller makes the list that long: one resize per chunk, not one per thing added.
+Public Function NeedsRoom(ByVal n As Long, ByRef room As Long) As Boolean
+    If n <= room Then Exit Function
+    room = room * 2
+    If room < 16 Then room = 16
+    If room < n Then room = n
+    NeedsRoom = True
+End Function
 
 ' Reads the contacts and the open rows, and sorts the rows into packets and emails.
 Public Sub LoadAll()
@@ -509,22 +533,27 @@ Public Sub LoadAll()
     LoadRows
     mStage = "matching rows to suppliers"
     AssignPackets
-    PaidStuckLooks
+    StuckLooks
 End Sub
 
 Private Function FindRefundsSheet(wb As Workbook) As Worksheet
     Dim ws As Worksheet
     For Each ws In wb.Worksheets
-        If Left$(Squash(ws.Name), 11) = "refunds due" Then
+        If NameStarts(ws, DUE_SHEET) Then
             If HeaderRow(ws, Array(H_BOL, H_INV, H_LICENSE)) > 0 Then Set FindRefundsSheet = ws: Exit Function
         End If
     Next ws
     For Each ws In wb.Worksheets
         If ws.Name <> SETUP_SHEET And ws.Name <> CHECK_SHEET And ws.Name <> ENTRY_SHEET And ws.Name <> HOWTO_SHEET And _
-           Left$(Squash(ws.Name), 16) <> "refunds received" Then
+           Not NameStarts(ws, RECEIVED_SHEET) And Not NameStarts(ws, FILED_SHEET) Then
             If HeaderRow(ws, Array(H_BOL, H_INV, H_LICENSE, H_PERIOD)) > 0 Then Set FindRefundsSheet = ws: Exit Function
         End If
     Next ws
+End Function
+
+' True when a tab's name starts with nm, any capitals or spacing.
+Private Function NameStarts(ws As Worksheet, ByVal nm As String) As Boolean
+    NameStarts = (Left$(Squash(ws.Name), Len(nm)) = LCase$(nm))
 End Function
 
 ' Refunds Due, with its header row and last header column.
@@ -535,10 +564,11 @@ Private Function DueSheet(ByRef hr As Long, ByRef lastCol As Long) As Worksheet
     lastCol = LastHeaderCol(DueSheet, hr)
 End Function
 
-Private Function FindReceivedSheet() As Worksheet
+' Refunds Filed or Refunds Received, found by how its name starts, any capitals.
+Private Function FindTab(ByVal nm As String) As Worksheet
     Dim ws As Worksheet
     For Each ws In mBook.Worksheets
-        If Left$(Squash(ws.Name), 16) = "refunds received" Then Set FindReceivedSheet = ws: Exit Function
+        If NameStarts(ws, nm) Then Set FindTab = ws: Exit Function
     Next ws
 End Function
 
@@ -558,7 +588,8 @@ End Function
 Private Sub LoadContacts()
     Dim ws As Worksheet, hr As Long, lastCol As Long, lastRow As Long, r As Long
     Dim cLic As Long, cCorp As Long, cContact As Long, cEmail As Long, cGroup As Long, cShort As Long, cNet As Long
-    Dim cExtra As Long, lic As String, i As Long, j As Long, n As String, taken As String
+    Dim cExtra As Long, lic As String, i As Long, j As Long, n As String, taken As String, data As Variant, d As Long
+    Dim k As String, lastOf As Object, before As Object
 
     Set ws = FindContactsSheet(mBook)
     hr = HeaderRow(ws, Array(H_LICENSE, H_EMAIL))
@@ -572,9 +603,11 @@ Private Sub LoadContacts()
     cShort = FindCol(ws, hr, H_SHORT, lastCol)
     cNet = FindCol(ws, hr, H_NET, lastCol)
     lastRow = ws.Cells(ws.Rows.Count, cLic).End(xlUp).Row
+    If lastRow > hr Then data = SheetBlock(ws, hr + 1, lastRow, lastCol)
 
     For r = hr + 1 To lastRow
-        lic = CellStr(ws.Cells(r, cLic).Value)
+        d = r - hr                  ' the row's place in data
+        lic = CellStr(data(d, cLic))
         If Len(lic) > 0 Then
             i = FindSup(LicenseKey(lic))
             If i > 0 Then
@@ -582,22 +615,23 @@ Private Sub LoadContacts()
                     ". Only row " & mSup(i).SheetRow & " is used.", "Delete the extra row, or merge them."
             Else
                 mNSup = mNSup + 1
-                ReDim Preserve mSup(1 To mNSup)
+                If NeedsRoom(mNSup, mRoomSup) Then ReDim Preserve mSup(1 To mRoomSup)
                 With mSup(mNSup)
                     .License = lic
                     .LicKey = LicenseKey(lic)
                     .SheetRow = r
-                    If cCorp > 0 Then .Corp = CellStr(ws.Cells(r, cCorp).Value)
-                    If cContact > 0 Then .Contact = CellStr(ws.Cells(r, cContact).Value)
-                    If cEmail > 0 Then .Email = CellStr(ws.Cells(r, cEmail).Value)
-                    If cGroup > 0 Then .GroupMail = CellStr(ws.Cells(r, cGroup).Value)
-                    If cExtra > 0 Then .Extra = CellStr(ws.Cells(r, cExtra).Value)
-                    If cShort > 0 Then .ShortName = SafeName(CellStr(ws.Cells(r, cShort).Value))
+                    If cCorp > 0 Then .Corp = CellStr(data(d, cCorp))
+                    If cContact > 0 Then .Contact = CellStr(data(d, cContact))
+                    If cEmail > 0 Then .Email = CellStr(data(d, cEmail))
+                    If cGroup > 0 Then .GroupMail = CellStr(data(d, cGroup))
+                    If cExtra > 0 Then .Extra = CellStr(data(d, cExtra))
+                    If cShort > 0 Then .ShortName = SafeName(CellStr(data(d, cShort)))
                     If cNet > 0 Then
-                        n = LCase$(CellStr(ws.Cells(r, cNet).Value))
+                        n = LCase$(CellStr(data(d, cNet)))
                         .IsNet = (n = "y" Or n = "yes" Or n = "x" Or n = "net" Or n = "true")
                     End If
                     If Len(.ShortName) > 0 Then taken = taken & "|" & UCase$(.ShortName) & "|"
+                    mSupByLic.Add .LicKey, mNSup
                 End With
             End If
         End If
@@ -620,14 +654,24 @@ Private Sub LoadContacts()
     Next i
 
     ' two licenses can't share a short name, or their folders would collide. Windows sees Echo
-    ' and ECHO as the same name, so case doesn't count.
+    ' and ECHO as the same name, so case doesn't count. Each one names the last other row with
+    ' its name: lastOf has each name's last row, before has the row before that for the last one.
+    Set lastOf = NewLookup()
+    Set before = NewLookup()
     For i = 1 To mNSup
-        For j = i + 1 To mNSup
-            If Len(mSup(i).ShortName) > 0 And UCase$(mSup(i).ShortName) = UCase$(mSup(j).ShortName) Then
-                mSup(i).Problem = "Short Name " & mSup(i).ShortName & " is also on row " & mSup(j).SheetRow
-                mSup(j).Problem = "Short Name " & mSup(j).ShortName & " is also on row " & mSup(i).SheetRow
-            End If
-        Next j
+        k = UCase$(mSup(i).ShortName)
+        If Len(k) > 0 Then
+            If lastOf.Exists(k) Then before(CStr(i)) = lastOf(k)
+            lastOf(k) = i
+        End If
+    Next i
+    For i = 1 To mNSup
+        k = UCase$(mSup(i).ShortName)
+        If Len(k) > 0 Then
+            j = lastOf(k)
+            If j = i And before.Exists(CStr(i)) Then j = before(CStr(i))
+            If j <> i Then mSup(i).Problem = "Short Name " & mSup(i).ShortName & " is also on row " & mSup(j).SheetRow
+        End If
     Next i
 End Sub
 
@@ -656,17 +700,15 @@ Private Function GuessShort(ByVal corp As String, ByVal taken As String) As Stri
     GuessShort = s
 End Function
 
-' Every row on Refunds Due that's still open (no Filed Date, no Refund Receive Date) from the
-' month to work on SETUP, but not one sent by hand. Other months' rows are left alone; only
-' their BOLs are kept, so their INBOX files wait for their month.
+' Every row on Refunds Due that's still open (no Filed Date, no Refund Receive Date), whatever
+' its month, but not one sent by hand.
 Private Sub LoadRows()
     Dim ws As Worksheet, hr As Long, lastCol As Long, lastRow As Long, r As Long, data As Variant, ok As Boolean
     Dim cType As Long, cPer As Long, cCorp As Long, cLic As Long, cBol As Long, cInv As Long, cInvDate As Long
     Dim cGal As Long, cRef As Long, cAllow As Long, cTtl As Long, cFuel As Long, cSent As Long, cSigned As Long
     Dim cFiled As Long, cRecv As Long, key As Long, odd As Object, k As Variant, d As Date, per As String
-    Dim byDate As Boolean, bk As String
+    Dim byDate As Boolean
 
-    Set mOtherBols = CreateObject("Scripting.Dictionary")
     Set ws = DueSheet(hr, lastCol)
     cType = FindCol(ws, hr, H_TYPE, lastCol)
     cPer = FindCol(ws, hr, H_PERIOD, lastCol)
@@ -692,7 +734,7 @@ Private Sub LoadRows()
     lastRow = LastDataRow(ws, hr, lastCol)
     If lastRow <= hr Then Exit Sub
     data = ws.Range(ws.Cells(hr + 1, 1), ws.Cells(lastRow, lastCol)).Value
-    Set odd = CreateObject("Scripting.Dictionary")
+    Set odd = NewLookup()
 
     For r = 1 To UBound(data, 1)
         ' a blank row or a note row has no BOL and no license; a filed or paid one is done
@@ -705,18 +747,14 @@ Private Sub LoadRows()
                 d = ToDate(data(r, cInvDate), ok)
                 If ok Then key = Year(d) * 100 + Month(d): byDate = True
             End If
-            ' a row with no month to go by stays in, so its line on CHECK says what to fix
-            If key > 0 And key <> mMonth Then
-                bk = BolKey(CellStr(data(r, cBol)))
-                If Len(bk) > 0 And Not mOtherBols.Exists(bk) Then mOtherBols.Add bk, key
-            ElseIf IsHandRow(hr + r) Then
+            If IsHandRow(hr + r) Then
                 mByHand = mByHand + 1
             Else
                 If byDate Then
                     If odd.Exists(per) Then odd(per) = odd(per) & ", " & (hr + r) Else odd.Add per, CStr(hr + r)
                 End If
                 mNRow = mNRow + 1
-                ReDim Preserve mRow(1 To mNRow)
+                If NeedsRoom(mNRow, mRoomRow) Then ReDim Preserve mRow(1 To mRoomRow)
                 With mRow(mNRow)
                     .SheetRow = hr + r
                     .PerKey = key
@@ -745,6 +783,7 @@ Private Sub LoadRows()
                         .SentOn = ToDate(data(r, cSent), ok)
                     End If
                     If cSigned > 0 Then .HasSigned = Len(CellStr(data(r, cSigned))) > 0
+                    AddToList mRowsByBol, .BolK, mNRow
                 End With
             End If
         End If
@@ -757,13 +796,15 @@ Private Sub LoadRows()
     Next k
 End Sub
 
-' A row's month as 202608: its Period, or its invoice date when the Period can't be read. 0 for neither.
-Private Function RowMonth(ws As Worksheet, ByVal r As Long, ByVal cPer As Long, ByVal cInvDate As Long) As Long
-    Dim d As Date, ok As Boolean
-    If cPer > 0 Then RowMonth = PeriodKey(PeriodText(ws.Cells(r, cPer).Value))
-    If RowMonth = 0 And cInvDate > 0 Then
-        d = ToDate(ws.Cells(r, cInvDate).Value, ok)
-        If ok Then RowMonth = Year(d) * 100 + Month(d)
+' A block of cells as a 2-D array from (1, 1), even when it's one cell: one read, not one a cell.
+Private Function SheetBlock(ws As Worksheet, ByVal r1 As Long, ByVal r2 As Long, ByVal lastCol As Long) As Variant
+    Dim v As Variant, one(1 To 1, 1 To 1) As Variant
+    v = ws.Range(ws.Cells(r1, 1), ws.Cells(r2, lastCol)).Value
+    If IsArray(v) Then
+        SheetBlock = v
+    Else
+        one(1, 1) = v
+        SheetBlock = one
     End If
 End Function
 
@@ -783,49 +824,13 @@ Private Function LastDataRow(ws As Worksheet, ByVal hr As Long, ByVal lastCol As
     Next c
 End Function
 
-' The months of the rows still open on Refunds Due, oldest first, for the month question. A
-' Period it can't read goes by the invoice date, the way the rows are read.
-Public Function OpenPeriods() As Collection
-    Dim ws As Worksheet, hr As Long, lastCol As Long, lastRow As Long, r As Long, data As Variant
-    Dim cPer As Long, cBol As Long, cLic As Long, cFiled As Long, cRecv As Long, key As Long, i As Long, done As Boolean
-    Dim cInvDate As Long, d As Date, ok As Boolean
-    Dim out As New Collection
-
-    Set OpenPeriods = out
-    Set ws = DueSheet(hr, lastCol)
-    cInvDate = FindCol(ws, hr, H_DATE, lastCol)
-    cPer = FindCol(ws, hr, H_PERIOD, lastCol)
-    cBol = FindCol(ws, hr, H_BOL, lastCol)
-    cLic = FindCol(ws, hr, H_LICENSE, lastCol)
-    cFiled = FindCol(ws, hr, H_FILED, lastCol)
-    cRecv = FindCol(ws, hr, H_RECEIVED, lastCol)
-    lastRow = LastDataRow(ws, hr, lastCol)
-    If cPer = 0 Or cFiled = 0 Or cRecv = 0 Or lastRow <= hr Then Exit Function
-    data = ws.Range(ws.Cells(hr + 1, 1), ws.Cells(lastRow, lastCol)).Value
-    For r = 1 To UBound(data, 1)
-        If Len(CellStr(data(r, cBol))) + Len(CellStr(data(r, cLic))) > 0 And _
-           Len(CellStr(data(r, cFiled))) + Len(CellStr(data(r, cRecv))) = 0 Then
-            key = PeriodKey(PeriodText(data(r, cPer)))
-            If key = 0 And cInvDate > 0 Then
-                d = ToDate(data(r, cInvDate), ok)
-                If ok Then key = Year(d) * 100 + Month(d)
-            End If
-            If key > 0 Then
-                done = False
-                For i = 1 To out.Count
-                    If out(i) = key Then done = True: Exit For
-                    If out(i) > key Then out.Add key, Before:=i: done = True: Exit For
-                Next i
-                If Not done Then out.Add key
-            End If
-        End If
-    Next r
-End Function
-
+' Each row to its supplier, its email (a supplier and period) and its packet, each made the first
+' time a row needs it. An email keeps a list of its packets and a packet of its rows, so the
+' steps after this go straight to them.
 Private Sub AssignPackets()
-    Dim i As Long, t As Long, s As Long, p As Long, m As Long, key As String, probs As Object, k As Variant
+    Dim i As Long, t As Long, s As Long, p As Long, m As Long, key As String, probs As Object, k As Variant, tw As String
 
-    Set probs = CreateObject("Scripting.Dictionary")
+    Set probs = NewLookup()
     For i = 1 To mNRow
         With mRow(i)
             If Len(.License) = 0 Then
@@ -852,6 +857,11 @@ Private Sub AssignPackets()
                 t = FindWord(mTypeWord(t))
                 .TypeNo = t
             End If
+            ' the packet it's in, made or not; with no refund type known, its period and license
+            If Len(.License) > 0 Then
+                If t > 0 Then tw = mTypeWord(t) Else tw = "*"
+                mOpenKeys(PacketKey(.PerKey, LicenseKey(.License), tw)) = True
+            End If
 
             ' one email per supplier per period
             m = 0
@@ -859,10 +869,12 @@ Private Sub AssignPackets()
                 m = FindMailing(.Sup, .PerKey)
                 If m = 0 Then
                     mNMail = mNMail + 1
-                    ReDim Preserve mMail(1 To mNMail)
+                    If NeedsRoom(mNMail, mRoomMail) Then ReDim Preserve mMail(1 To mRoomMail)
                     m = mNMail
                     mMail(m).Sup = .Sup
                     mMail(m).PerKey = .PerKey
+                    Set mMail(m).Pkts = New Collection
+                    mMailByKey.Add MailKey(.Sup, .PerKey), m
                 End If
                 If .HasSent Then
                     mMail(m).IsSent = True
@@ -877,7 +889,7 @@ Private Sub AssignPackets()
                     p = FindPkt(key)
                     If p = 0 Then
                         mNPkt = mNPkt + 1
-                        ReDim Preserve mPkt(1 To mNPkt)
+                        If NeedsRoom(mNPkt, mRoomPkt) Then ReDim Preserve mPkt(1 To mRoomPkt)
                         p = mNPkt
                         mPkt(p).Key = key
                         mPkt(p).PName = mSup(.Sup).ShortName & " " & mTypeWord(t)
@@ -887,9 +899,13 @@ Private Sub AssignPackets()
                         mPkt(p).PerKey = .PerKey
                         mPkt(p).Sup = .Sup
                         mPkt(p).Mail = m
+                        Set mPkt(p).Rows = New Collection
+                        mPktByKey.Add key, p
+                        mMail(m).Pkts.Add p
                     End If
                     .Pkt = p
                     mPkt(p).NRows = mPkt(p).NRows + 1
+                    mPkt(p).Rows.Add i
                 End If
             End If
 
@@ -934,6 +950,13 @@ Public Function PacketKey(ByVal perKey As Long, ByVal licKey As String, ByVal tw
     PacketKey = perKey & "|" & licKey & "|" & UCase$(tw)
 End Function
 
+' True while an open row on Refunds Due is in this packet, even if a fix keeps the packet from
+' being made this click (its license off Corp License Number, say). False once its rows are
+' filed, paid or gone.
+Public Function HasOpenRows(ByVal key As String) As Boolean
+    HasOpenRows = mOpenKeys.Exists(key) Or mOpenKeys.Exists(Left$(key, InStrRev(key, "|")) & "*")
+End Function
+
 Private Function RowFix(ByVal problem As String) As String
     If InStr(problem, "isn't on " & CONTACTS_SHEET) > 0 Then
         RowFix = "Add the license to " & CONTACTS_SHEET & " with its contact, Short Name and NET."
@@ -973,143 +996,241 @@ End Sub
 '  Rows that are paid, filed, sent and signed
 ' ======================================================================================
 
-' The month to work's rows with a Refund Receive Date move to the bottom of Refunds Received,
-' matched column by column on the headers, and come off Refunds Due. Safe to cut off halfway:
-' a row that's already on Refunds Received (same license, BOL, invoice number and period) isn't
-' copied again, and a row only comes off Refunds Due once its copy is there. A row Refunds
-' Received won't take stays on Refunds Due with a line on CHECK; the rest still move. Hands
-' back how many came off.
-Public Function MoveReceived() As Long
-    Dim rd As Worksheet, rr As Worksheet, hr As Long, rhr As Long, lastCol As Long, rLast As Long, cRecv As Long
-    Dim lastRow As Long, r As Long, c As Long, dest As Long, map() As Long, moving() As Long, n As Long, i As Long, nm As String
-    Dim have As Object, key As String, gone() As Boolean, cPer As Long, cInvDate As Long, mo As Long
+' Rows move along the tabs, every month's, before anything is read: a paid row (Refund Receive
+' Date in) from Refunds Due or Refunds Filed to Refunds Received, then a filed one (Filed Date
+' in, not paid yet) from Refunds Due to Refunds Filed. Each hands back how many moved.
+Public Function MovePaid() As Long
+    MovePaid = MoveRows(FindRefundsSheet(mBook), RECEIVED_SHEET) + MoveRows(FindTab(FILED_SHEET), RECEIVED_SHEET)
+End Function
 
-    Set rd = DueSheet(hr, lastCol)
-    cRecv = FindCol(rd, hr, H_RECEIVED, lastCol)
-    If cRecv = 0 Then Exit Function
-    cPer = FindCol(rd, hr, H_PERIOD, lastCol)
-    cInvDate = FindCol(rd, hr, H_DATE, lastCol)
-    lastRow = LastDataRow(rd, hr, lastCol)
-    For r = hr + 1 To lastRow
-        mo = RowMonth(rd, r, cPer, cInvDate)
-        If Len(CellStr(rd.Cells(r, cRecv).Value)) > 0 And (mo = mMonth Or mo = 0) Then
+Public Function MoveFiled() As Long
+    MoveFiled = MoveRows(FindRefundsSheet(mBook), FILED_SHEET)
+End Function
+
+' Every row on fromTab that belongs on toName (paid for Refunds Received, filed and not paid for
+' Refunds Filed) moves to the bottom of toName, matched column by column on the headers, and
+' comes off fromTab. toName is made the first time a row needs it (see NewTab).
+' Safe to cut off halfway: a row that's already on toName (same license, BOL, invoice number
+' and period) isn't copied again, and a row only comes off fromTab once its copy is there. A
+' row toName won't take stays where it is with a line on CHECK; the rest still move. If toName
+' can't be made, every row stays, each with its line. Hands back how many came off.
+Private Function MoveRows(fromTab As Worksheet, ByVal toName As String) As Long
+    Dim toTab As Worksheet, hr As Long, dhr As Long, lastCol As Long, dLast As Long, cRecv As Long, cFiled As Long
+    Dim lastRow As Long, r As Long, c As Long, dest As Long, map() As Long, moving() As Long, n As Long, i As Long, j As Long
+    Dim have As Object, key As String, gone() As Boolean, room As Long, paid As Boolean, nm As String, goes As Boolean
+    Dim data As Variant, heads As Variant, theirHeads As Variant, keyCols As Variant, why As String
+
+    If fromTab Is Nothing Then Exit Function
+    hr = HeaderRow(fromTab, Array(H_BOL))
+    If hr = 0 Then Exit Function
+    lastCol = LastHeaderCol(fromTab, hr)
+    cRecv = FindCol(fromTab, hr, H_RECEIVED, lastCol)
+    cFiled = FindCol(fromTab, hr, H_FILED, lastCol)
+    paid = (toName = RECEIVED_SHEET)
+    If cRecv = 0 Or (cFiled = 0 And Not paid) Then Exit Function
+    lastRow = LastDataRow(fromTab, hr, lastCol)
+    If lastRow <= hr Then Exit Function
+    data = SheetBlock(fromTab, hr + 1, lastRow, lastCol)          ' data(i, c) is sheet row hr + i
+    For r = 1 To UBound(data, 1)
+        If paid Then
+            goes = Len(CellStr(data(r, cRecv))) > 0
+        Else
+            goes = Len(CellStr(data(r, cFiled))) > 0 And Len(CellStr(data(r, cRecv))) = 0
+        End If
+        If goes Then
             n = n + 1
-            ReDim Preserve moving(1 To n)
-            moving(n) = r
+            If NeedsRoom(n, room) Then ReDim Preserve moving(1 To room)
+            moving(n) = hr + r
         End If
     Next r
     If n = 0 Then Exit Function
 
-    Set rr = FindReceivedSheet()
-    If rr Is Nothing Then
-        Set rr = mBook.Worksheets.Add(After:=rd)
-        rr.Name = RECEIVED_SHEET
-        rd.Rows(hr).Copy rr.Rows(1)
-        rhr = 1
+    Set toTab = FindTab(toName)
+    If toTab Is Nothing Then
+        Set toTab = NewTab(toName, fromTab, hr, lastCol, why)
+        If toTab Is Nothing Then
+            ' it can't be made, so every row stays where it is, each with a line on CHECK
+            For i = 1 To n
+                NoteStuck toName, paid, True, fromTab, moving(i), hr, lastCol, why
+            Next i
+            Exit Function
+        End If
+        dhr = 1
     Else
-        rhr = HeaderRow(rr, Array(H_BOL))
-        If rhr = 0 Then
-            If Application.WorksheetFunction.CountA(rr.UsedRange) = 0 Then rhr = 1 Else rhr = rr.UsedRange.Row + rr.UsedRange.Rows.Count + 1
-            rd.Rows(hr).Copy rr.Rows(rhr)
+        dhr = HeaderRow(toTab,Array(H_BOL))
+        If dhr = 0 Then
+            If Application.WorksheetFunction.CountA(toTab.UsedRange) = 0 Then dhr = 1 Else dhr = toTab.UsedRange.Row + toTab.UsedRange.Rows.Count + 1
+            fromTab.Rows(hr).Copy toTab.Rows(dhr)
         End If
     End If
-    ' a column Refunds Received doesn't have (FUEL, say) isn't copied over; no column is added
-    rLast = LastHeaderCol(rr, rhr)
+    ' a column toName doesn't have (FUEL, say) isn't copied over; no column is added
+    dLast = LastHeaderCol(toTab,dhr)
+    heads = SheetBlock(fromTab, hr, hr, lastCol)
+    theirHeads = SheetBlock(toTab,dhr, dhr, dLast)
     ReDim map(1 To lastCol)
     For c = 1 To lastCol
-        nm = Squash(CellStr(rd.Cells(hr, c).Value))
-        If Len(nm) > 0 Then map(c) = FindCol(rr, rhr, nm, rLast)
+        nm = Squash(CellStr(heads(1, c)))
+        If Len(nm) > 0 Then map(c) = ColIn(theirHeads, 1, nm, dLast)
     Next c
-    dest = LastDataRow(rr, rhr, rLast) + 1
-    Set have = PaidRowsThere(rr, rhr, rLast, dest - 1)
+    dest = LastDataRow(toTab,dhr, dLast) + 1
+    Set have = RowsThere(toTab,dhr, dLast, dest - 1)
+    keyCols = RowKeyCols(heads, lastCol)
     ReDim gone(1 To n)
     For i = 1 To n
-        key = PaidRowKey(rd, moving(i), hr, lastCol)
+        key = RowKey(data, moving(i) - hr, keyCols)
         If have.Exists(key) Then
             gone(i) = True
-        ElseIf CopyPaidRow(rd, rr, moving(i), dest, map, hr, lastCol, rLast) Then
+        ElseIf CopyRow(fromTab, toTab, moving(i), dest, map, hr, lastCol, dLast, paid) Then
             gone(i) = True
             dest = dest + 1
             have(key) = True
         End If
     Next i
-    ' each of these is on Refunds Received now, so it can come off Refunds Due
-    For i = n To 1 Step -1
+    ' each of these is on toName now, so it can come off fromTab: from the bottom up, rows
+    ' side by side in one go
+    i = n
+    Do While i >= 1
         If gone(i) Then
-            rd.Rows(moving(i)).Delete
-            MoveReceived = MoveReceived + 1
+            j = i
+            Do While j > 1
+                If Not gone(j - 1) Or moving(j - 1) <> moving(j) - 1 Then Exit Do
+                j = j - 1
+            Loop
+            fromTab.Rows(moving(j) & ":" & moving(i)).Delete
+            MoveRows = MoveRows + i - j + 1
+            i = j - 1
+        Else
+            i = i - 1
         End If
-    Next i
+    Loop
 End Function
 
-' One paid row onto Refunds Received, under its headers. False if that tab won't take it (it's
-' protected, say); then whatever went in is cleared and CHECK says the row stays on Refunds Due.
-' map gives each Refunds Due column's column on Refunds Received, 0 for none.
-Private Function CopyPaidRow(rd As Worksheet, rr As Worksheet, ByVal src As Long, ByVal dest As Long, map As Variant, _
-    ByVal hr As Long, ByVal lastCol As Long, ByVal rLast As Long) As Boolean
+' One row onto the next tab, under its headers. False if that tab won't take it (it's
+' protected, say); then whatever went in is cleared and CHECK says the row stays where it is.
+' map gives each of fromTab's columns its column on the next tab, 0 for none.
+Private Function CopyRow(fromTab As Worksheet, toTab As Worksheet, ByVal src As Long, ByVal dest As Long, map As Variant, _
+    ByVal hr As Long, ByVal lastCol As Long, ByVal dLast As Long, ByVal paid As Boolean) As Boolean
     Dim c As Long, v As Variant, why As String
     On Error GoTo Failed
     For c = 1 To lastCol
         If map(c) > 0 Then
-            v = rd.Cells(src, c).Value
+            v = fromTab.Cells(src, c).Value
             ' text stays text, so a period like Aug-26 doesn't turn into a date
             If VarType(v) = vbString Then
-                rr.Cells(dest, map(c)).NumberFormat = "@"
+                toTab.Cells(dest, map(c)).NumberFormat = "@"
             Else
-                rr.Cells(dest, map(c)).NumberFormat = rd.Cells(src, c).NumberFormat
+                toTab.Cells(dest, map(c)).NumberFormat = fromTab.Cells(src, c).NumberFormat
             End If
-            rr.Cells(dest, map(c)).Value = v
+            toTab.Cells(dest, map(c)).Value = v
         End If
     Next c
-    CopyPaidRow = True
+    CopyRow = True
     Exit Function
 Failed:
     why = Err.Description
     Resume Undo
 Undo:
     On Error Resume Next
-    rr.Range(rr.Cells(dest, 1), rr.Cells(dest, rLast)).ClearContents
+    toTab.Range(toTab.Cells(dest, 1), toTab.Cells(dest, dLast)).ClearContents
     On Error GoTo 0
-    ' the tabs are read after the move, which starts CHECK's list over, so the line goes in then
-    mPaidStuck = mPaidStuck & "BOL " & CellStr(rd.Cells(src, FindCol(rd, hr, H_BOL, lastCol)).Value) & " (license " & _
-        CellStr(rd.Cells(src, FindCol(rd, hr, H_LICENSE, lastCol)).Value) & ": " & why & ")" & vbLf
+    NoteStuck toTab.Name, paid, False, fromTab, src, hr, lastCol, why
 End Function
 
-' A line on CHECK for every paid row Refunds Received couldn't take this click.
-Private Sub PaidStuckLooks()
-    Dim x As Variant
-    For Each x In Split(mPaidStuck, vbLf)
-        If Len(x) > 0 Then AddLookItem "Refunds Received couldn't take the paid row for", _
-            "Refunds Received couldn't take the paid rows for", CStr(x), "Each stays on Refunds Due for now.", _
-            "Make room at the bottom of Refunds Received (unprotect the tab, or clear what's in the way), then click Build packets again."
+' toName, made right after Refunds Due (Refunds Received after Refunds Filed, if that's there)
+' under a copy of fromTab's header row, its columns as wide. Nothing when it can't be made
+' (the workbook's structure is protected, say); why then says what Excel said.
+Private Function NewTab(ByVal toName As String, fromTab As Worksheet, ByVal hr As Long, ByVal lastCol As Long, _
+    ByRef why As String) As Worksheet
+    Dim ws As Worksheet, c As Long, alerts As Boolean
+    On Error GoTo Failed
+    If toName = RECEIVED_SHEET And Not FindTab(FILED_SHEET) Is Nothing Then
+        Set ws = mBook.Worksheets.Add(After:=FindTab(FILED_SHEET))
+    Else
+        Set ws = mBook.Worksheets.Add(After:=FindRefundsSheet(mBook))
+    End If
+    ws.Name = toName
+    fromTab.Rows(hr).Copy ws.Rows(1)
+    For c = 1 To lastCol
+        ws.Columns(c).ColumnWidth = fromTab.Columns(c).ColumnWidth
+    Next c
+    Set NewTab = ws
+    Exit Function
+Failed:
+    why = Err.Description
+    Resume TakeOff
+TakeOff:
+    ' a tab added but not finished comes off again
+    On Error Resume Next
+    If Not ws Is Nothing Then
+        alerts = Application.DisplayAlerts
+        Application.DisplayAlerts = False
+        ws.Delete
+        Application.DisplayAlerts = alerts
+    End If
+End Function
+
+' Keeps a row that couldn't move for a line on CHECK. The tabs are read after the move, which
+' starts CHECK's list over, so the line goes in then (StuckLooks). noTab: the tab couldn't be made.
+Private Sub NoteStuck(ByVal toName As String, ByVal paid As Boolean, ByVal noTab As Boolean, fromTab As Worksheet, _
+    ByVal src As Long, ByVal hr As Long, ByVal lastCol As Long, ByVal why As String)
+    mStuck = mStuck & toName & "|" & IIf(paid, "paid", "filed") & "|" & IIf(noTab, "new", "") & "|BOL " & _
+        CellStr(fromTab.Cells(src, FindCol(fromTab, hr, H_BOL, lastCol)).Value) & " (license " & _
+        CellStr(fromTab.Cells(src, FindCol(fromTab, hr, H_LICENSE, lastCol)).Value) & ": " & why & ")" & vbLf
+End Sub
+
+' A line on CHECK for every row the next tab couldn't take this click, or that stayed because
+' the tab couldn't be made.
+Private Sub StuckLooks()
+    Dim x As Variant, part As Variant
+    For Each x In Split(mStuck, vbLf)
+        If Len(x) > 0 Then
+            part = Split(x, "|", 4)         ' the tab, paid or filed, new when it couldn't be made, the row
+            If part(2) = "new" Then
+                AddLookItem "Couldn't make the " & part(0) & " tab for the " & part(1) & " row", _
+                    "Couldn't make the " & part(0) & " tab for the " & part(1) & " rows", _
+                    CStr(part(3)), "Each stays where it is for now.", _
+                    "Unprotect the workbook (Review, Protect Workbook) so a tab can be added, then click Build packets again."
+            Else
+                AddLookItem part(0) & " couldn't take the " & part(1) & " row for", part(0) & " couldn't take the " & part(1) & " rows for", _
+                    CStr(part(3)), "Each stays where it is for now.", _
+                    "Make room at the bottom of " & part(0) & " (unprotect the tab, or clear what's in the way), then click Build packets again."
+            End If
+        End If
     Next x
 End Sub
 
-' The rows already on Refunds Received, by license, BOL, invoice number and period.
-Private Function PaidRowsThere(rr As Worksheet, ByVal rhr As Long, ByVal rLast As Long, ByVal lastRow As Long) As Object
-    Dim have As Object, r As Long
-    Set have = CreateObject("Scripting.Dictionary")
-    For r = rhr + 1 To lastRow
-        have(PaidRowKey(rr, r, rhr, rLast)) = True
+' The rows already on a tab, by license, BOL, invoice number and period.
+Private Function RowsThere(toTab As Worksheet, ByVal dhr As Long, ByVal dLast As Long, ByVal lastRow As Long) As Object
+    Dim have As Object, r As Long, data As Variant, keyCols As Variant
+    Set have = NewLookup()
+    Set RowsThere = have
+    If lastRow <= dhr Then Exit Function
+    keyCols = RowKeyCols(SheetBlock(toTab,dhr, dhr, dLast), dLast)
+    data = SheetBlock(toTab,dhr + 1, lastRow, dLast)
+    For r = 1 To UBound(data, 1)
+        have(RowKey(data, r, keyCols)) = True
     Next r
-    Set PaidRowsThere = have
 End Function
 
-' "10004GR|94003|940030|202608": what makes a paid row the same row on either tab.
-Private Function PaidRowKey(ws As Worksheet, ByVal r As Long, ByVal hr As Long, ByVal lastCol As Long) As String
-    Dim c As Long, k As String, per As String
-    c = FindCol(ws, hr, H_LICENSE, lastCol)
-    If c > 0 Then k = LicenseKey(CellStr(ws.Cells(r, c).Value))
-    c = FindCol(ws, hr, H_BOL, lastCol)
-    If c > 0 Then k = k & "|" & BolKey(CellStr(ws.Cells(r, c).Value))
-    c = FindCol(ws, hr, H_INV, lastCol)
-    If c > 0 Then k = k & "|" & UCase$(CellStr(ws.Cells(r, c).Value))
-    c = FindCol(ws, hr, H_PERIOD, lastCol)
-    If c > 0 Then
-        per = PeriodText(ws.Cells(r, c).Value)
+' The columns a row is known by, found in a header row: license, BOL, invoice number and
+' period, each 0 when the tab doesn't have it.
+Private Function RowKeyCols(heads As Variant, ByVal lastCol As Long) As Variant
+    RowKeyCols = Array(ColIn(heads, 1, H_LICENSE, lastCol), ColIn(heads, 1, H_BOL, lastCol), _
+                    ColIn(heads, 1, H_INV, lastCol), ColIn(heads, 1, H_PERIOD, lastCol))
+End Function
+
+' "10004GR|94003|940030|202608": what makes a row the same row on any of the three tabs. Row r
+' of a block read off the sheet, with the columns RowKeyCols found.
+Private Function RowKey(data As Variant, ByVal r As Long, keyCols As Variant) As String
+    Dim k As String, per As String
+    If keyCols(0) > 0 Then k = LicenseKey(CellStr(data(r, keyCols(0))))
+    If keyCols(1) > 0 Then k = k & "|" & BolKey(CellStr(data(r, keyCols(1))))
+    If keyCols(2) > 0 Then k = k & "|" & UCase$(CellStr(data(r, keyCols(2))))
+    If keyCols(3) > 0 Then
+        per = PeriodText(data(r, keyCols(3)))
         If PeriodKey(per) > 0 Then k = k & "|" & PeriodKey(per) Else k = k & "|" & Squash(per)
     End If
-    PaidRowKey = k
+    RowKey = k
 End Function
 
 ' MF-12 Sent from the email in Sent Items, MF-12 Signed from the NOTARIZED copy's date, on
@@ -1137,13 +1258,56 @@ End Sub
 
 ' Today's date as Filed Date on every row of one packet.
 Public Sub StampFiled(ByVal p As Long)
-    Dim ws As Worksheet, hr As Long, lastCol As Long, cFiled As Long, i As Long
+    Dim ws As Worksheet, hr As Long, lastCol As Long, cFiled As Long, i As Variant
     Set ws = DueSheet(hr, lastCol)
     cFiled = FindCol(ws, hr, H_FILED, lastCol)
-    For i = 1 To mNRow
-        If mRow(i).Pkt = p Then StampCell ws.Cells(mRow(i).SheetRow, cFiled), Date
+    For Each i In mPkt(p).Rows
+        StampCell ws.Cells(mRow(i).SheetRow, cFiled), Date
     Next i
 End Sub
+
+' The latest Filed Date already on each period and refund type, by FiledKey, so ENTRY can say
+' a packet is a later filing for its month. Read off Refunds Due, Refunds Filed and Refunds
+' Received, whichever are there.
+Public Function LatestFiled() As Object
+    Dim out As Object, x As Variant, ws As Worksheet, hr As Long, lastCol As Long, lastRow As Long, data As Variant
+    Dim cType As Long, cPer As Long, cFiled As Long, r As Long, t As Long, per As Long, d As Date, ok As Boolean, k As String
+
+    Set out = NewLookup()
+    Set LatestFiled = out
+    For Each x In Array(FindRefundsSheet(mBook), FindTab(FILED_SHEET), FindTab(RECEIVED_SHEET))
+        If Not x Is Nothing Then
+            Set ws = x
+            hr = HeaderRow(ws, Array(H_TYPE, H_PERIOD, H_FILED))
+            If hr > 0 Then
+                lastCol = LastHeaderCol(ws, hr)
+                lastRow = LastDataRow(ws, hr, lastCol)
+                If lastRow > hr Then
+                    cType = FindCol(ws, hr, H_TYPE, lastCol)
+                    cPer = FindCol(ws, hr, H_PERIOD, lastCol)
+                    cFiled = FindCol(ws, hr, H_FILED, lastCol)
+                    data = SheetBlock(ws, hr + 1, lastRow, lastCol)
+                    For r = 1 To UBound(data, 1)
+                        d = ToDate(data(r, cFiled), ok)
+                        per = PeriodKey(PeriodText(data(r, cPer)))
+                        t = FindType(CellStr(data(r, cType)))
+                        If ok And per > 0 And t > 0 Then
+                            If Len(mTypeWord(t)) > 0 Then
+                                k = FiledKey(per, FindWord(mTypeWord(t)))
+                                If d > out(k) Then out(k) = d
+                            End If
+                        End If
+                    Next r
+                End If
+            End If
+        End If
+    Next x
+End Function
+
+' A period and refund type, the way LatestFiled keeps them: "202608|1".
+Public Function FiledKey(ByVal perKey As Long, ByVal typeNo As Long) As String
+    FiledKey = perKey & "|" & typeNo
+End Function
 
 Private Sub StampCell(c As Range, ByVal d As Date)
     c.NumberFormat = "m/d/yyyy"
@@ -1155,24 +1319,35 @@ End Sub
 '  What goes on each MF-12 and in each email
 ' ======================================================================================
 
-' The packet's rows in the order they go on the form: by invoice date, then BOL.
+' The packet's rows in the order they go on the form: by invoice date, then BOL. Sorted the
+' first time it's asked for, then kept for the rest of the read.
 Public Function PacketRows(ByVal p As Long) As Variant
-    Dim idx() As Long, n As Long, i As Long, v As Variant
-    For i = 1 To mNRow
-        If mRow(i).Pkt = p Then n = n + 1: ReDim Preserve idx(1 To n): idx(n) = i
-    Next i
-    v = idx
-    If n > 1 Then SortList v, SORT_ROWS
-    PacketRows = v
+    Dim idx() As Long, n As Long, i As Variant, v As Variant
+    If IsEmpty(mPkt(p).FormOrder) Then
+        ReDim idx(1 To mPkt(p).Rows.Count)
+        For Each i In mPkt(p).Rows
+            n = n + 1
+            idx(n) = i
+        Next i
+        v = idx
+        If n > 1 Then SortList v, SORT_ROWS
+        mPkt(p).FormOrder = v
+    End If
+    PacketRows = mPkt(p).FormOrder
+End Function
+
+' The open rows with this BOL (as BolKey has it), in Refunds Due's order. An empty list for none.
+Public Function RowsWithBol(ByVal bolK As String) As Collection
+    Set RowsWithBol = ListAt(mRowsByBol, bolK)
 End Function
 
 ' The invoice numbers on a BOL's rows, joined with + (7890+7891), for a filed invoice's name;
 ' only packet p's rows, or every open row when p is 0. shown is the BOL as a row has it.
 Public Function BolInvoices(ByVal bolK As String, ByVal p As Long, ByRef shown As String) As String
-    Dim r As Long, invs As String
+    Dim r As Variant, invs As String
     shown = ""
-    For r = 1 To mNRow
-        If mRow(r).BolK = bolK And (p = 0 Or mRow(r).Pkt = p) Then
+    For Each r In RowsWithBol(bolK)
+        If p = 0 Or mRow(r).Pkt = p Then
             If InStr("+" & invs & "+", "+" & mRow(r).Inv & "+") = 0 Then invs = invs & IIf(Len(invs) > 0, "+", "") & mRow(r).Inv
             shown = mRow(r).Bol
         End If
@@ -1182,7 +1357,7 @@ End Function
 
 Public Function FormValues(ByVal p As Long, ByVal formNo As Long) As Object
     Dim v As Object, ix As Variant, i As Long, slot As Long, k As String, s As Long
-    Set v = CreateObject("Scripting.Dictionary")
+    Set v = NewLookup()
     s = mPkt(p).Sup
     v("SELLER") = Array(mSup(s).Corp, mSup(s).Corp)       ' exactly as typed on Corp License Number
     v("LICENSE") = Array(UCase$(mSup(s).License), UCase$(mSup(s).License))
@@ -1262,20 +1437,20 @@ End Function
 ' colon and a line each ("Licensed customer sales: 2 MF-12s, 28 invoices"); with one, the end
 ' of the sentence (", covering licensed customer sales: 1 MF-12, 12 invoices.").
 Private Function CountWords(ByVal m As Long) As String
-    Dim t As Long, p As Long, i As Long, n As Long, k As Long, ph As String
+    Dim t As Long, p As Variant, i As Long, n As Long, k As Long, ph As String
     Dim words() As String, forms() As Long, invs() As Long
+    If mNType > 0 Then ReDim words(1 To mNType): ReDim forms(1 To mNType): ReDim invs(1 To mNType)
     For t = 1 To mNType
         ph = mTypePhrase(t)
         If Len(ph) = 0 Then ph = LCase$(mTypeWord(t))
-        For p = 1 To mNPkt
-            If mPkt(p).Mail = m And mPkt(p).TypeNo = t Then
+        For Each p In mMail(m).Pkts
+            If mPkt(p).TypeNo = t Then
                 k = 0
                 For i = 1 To n
                     If words(i) = ph Then k = i
                 Next i
                 If k = 0 Then
                     n = n + 1: k = n
-                    ReDim Preserve words(1 To n): ReDim Preserve forms(1 To n): ReDim Preserve invs(1 To n)
                     words(k) = ph
                 End If
                 forms(k) = forms(k) + mPkt(p).MailForms
@@ -1301,18 +1476,19 @@ End Function
 
 ' "licensed customer sales and government customer sales", in the SETUP list's order.
 Public Function TypeWords(ByVal m As Long) As String
-    Dim t As Long, p As Long, words() As String, n As Long, i As Long, has As Boolean
+    Dim t As Long, p As Variant, words() As String, n As Long, i As Long, has As Boolean
+    If mNType > 0 Then ReDim words(1 To mNType)
     For t = 1 To mNType
         has = False
-        For p = 1 To mNPkt
-            If mPkt(p).Mail = m And UCase$(mPkt(p).Word) = UCase$(mTypeWord(t)) Then has = True
+        For Each p In mMail(m).Pkts
+            If UCase$(mPkt(p).Word) = UCase$(mTypeWord(t)) Then has = True
         Next p
         If has Then
             For i = 1 To n
                 If words(i) = mTypePhrase(t) Then has = False
             Next i
         End If
-        If has Then n = n + 1: ReDim Preserve words(1 To n): words(n) = mTypePhrase(t)
+        If has Then n = n + 1: words(n) = mTypePhrase(t)
     Next t
     For i = 1 To n
         If i = 1 Then
@@ -1422,16 +1598,22 @@ End Function
 '  Odds and ends
 ' ======================================================================================
 
+' A Needs you line on CHECK; the same line twice is one line.
 Public Sub AddLook(ByVal what As String, ByVal detail As String, ByVal howTo As String)
-    Dim i As Long
-    For i = 1 To mNLook
-        If mLook(i).What = what And mLook(i).Detail = detail Then Exit Sub
-    Next i
-    mNLook = mNLook + 1
-    ReDim Preserve mLook(1 To mNLook)
+    Dim k As String
+    k = what & vbLf & detail
+    If mLookByLine.Exists(k) Then Exit Sub
+    NewLook
+    mLookByLine.Add k, mNLook
     mLook(mNLook).What = what
     mLook(mNLook).Detail = detail
     mLook(mNLook).HowTo = howTo
+End Sub
+
+' One more Needs you line, blank.
+Private Sub NewLook()
+    mNLook = mNLook + 1
+    If NeedsRoom(mNLook, mRoomLook) Then ReDim Preserve mLook(1 To mRoomLook)
 End Sub
 
 ' A problem that can come up for many things at once, like INBOX files no row has the BOL of,
@@ -1440,21 +1622,21 @@ End Sub
 ' with the same start but a different fix get a line each.
 Public Sub AddLookItem(ByVal one As String, ByVal many As String, ByVal thing As String, ByVal detail As String, _
     ByVal howTo As String)
-    Dim i As Long, k As Long, parts As Variant, txt As String
-    For i = 1 To mNLook
-        If mLook(i).Starts = one And mLook(i).HowTo = howTo Then Exit For
-    Next i
-    If i > mNLook Then
-        mNLook = mNLook + 1
-        ReDim Preserve mLook(1 To mNLook)
+    Dim i As Long, k As Long, parts As Variant, txt As String, start As String
+    start = one & vbLf & howTo
+    If mLookByStart.Exists(start) Then
+        i = mLookByStart(start)
+        If mLookThings.Exists(i & vbLf & thing) Then Exit Sub
+    Else
+        NewLook
         i = mNLook
+        mLookByStart.Add start, i
         mLook(i).Starts = one
         mLook(i).Many = many
         mLook(i).Detail = detail
         mLook(i).HowTo = howTo
-    ElseIf InStr(vbLf & mLook(i).Items & vbLf, vbLf & thing & vbLf) > 0 Then
-        Exit Sub
     End If
+    mLookThings.Add i & vbLf & thing, True
     mLook(i).Items = mLook(i).Items & IIf(Len(mLook(i).Items) > 0, vbLf, "") & thing
     parts = Split(mLook(i).Items, vbLf)
     For k = 0 To UBound(parts)
@@ -1482,13 +1664,14 @@ End Function
 
 ' The first row in the top 20 that has every column asked for. 0 if none.
 Private Function HeaderRow(ws As Worksheet, specs As Variant) As Long
-    Dim r As Long, i As Long, lastCol As Long, ok As Boolean
+    Dim r As Long, i As Long, lastCol As Long, ok As Boolean, top As Variant
     lastCol = ws.UsedRange.Column + ws.UsedRange.Columns.Count - 1
     If lastCol > 60 Then lastCol = 60
+    top = SheetBlock(ws, 1, 20, lastCol)
     For r = 1 To 20
         ok = True
         For i = 0 To UBound(specs)
-            If FindCol(ws, r, CStr(specs(i)), lastCol) = 0 Then ok = False: Exit For
+            If ColIn(top, r, CStr(specs(i)), lastCol) = 0 Then ok = False: Exit For
         Next i
         If ok Then HeaderRow = r: Exit Function
     Next r
@@ -1498,12 +1681,20 @@ Private Function LastHeaderCol(ws As Worksheet, ByVal hr As Long) As Long
     LastHeaderCol = ws.Cells(hr, ws.Columns.Count).End(xlToLeft).Column
 End Function
 
+' The column in row r headed by one of spec's spellings, 0 if none.
 Private Function FindCol(ws As Worksheet, ByVal r As Long, ByVal spec As String, ByVal lastCol As Long) As Long
+    If lastCol < 1 Then Exit Function
+    FindCol = ColIn(SheetBlock(ws, r, r, lastCol), 1, spec, lastCol)
+End Function
+
+' The same, in row r of a block already read off the sheet. Spellings are tried in the order spec
+' gives them.
+Private Function ColIn(block As Variant, ByVal r As Long, ByVal spec As String, ByVal lastCol As Long) As Long
     Dim alts As Variant, i As Long, c As Long
     alts = Split(spec, "|")
     For i = 0 To UBound(alts)
         For c = 1 To lastCol
-            If Squash(CellStr(ws.Cells(r, c).Value)) = alts(i) Then FindCol = c: Exit Function
+            If Squash(CellStr(block(r, c))) = alts(i) Then ColIn = c: Exit Function
         Next c
     Next i
 End Function
@@ -1610,42 +1801,46 @@ Private Function FuelOption(ByVal t As String) As String
     Next i
 End Function
 
+' The supplier with this license (as LicenseKey has it), 0 if it isn't on Corp License Number.
 Private Function FindSup(ByVal licKey As String) As Long
-    Dim i As Long
-    For i = 1 To mNSup
-        If mSup(i).LicKey = licKey Then FindSup = i: Exit Function
-    Next i
+    If mSupByLic.Exists(licKey) Then FindSup = mSupByLic(licKey)
 End Function
 
+' A supplier's email for one period, 0 if it hasn't one.
 Private Function FindMailing(ByVal s As Long, ByVal perKey As Long) As Long
-    Dim i As Long
-    For i = 1 To mNMail
-        If mMail(i).Sup = s And mMail(i).PerKey = perKey Then FindMailing = i: Exit Function
-    Next i
+    If mMailByKey.Exists(MailKey(s, perKey)) Then FindMailing = mMailByKey(MailKey(s, perKey))
 End Function
 
-Private Function FindPkt(ByVal key As String) As Long
-    Dim i As Long
-    For i = 1 To mNPkt
-        If mPkt(i).Key = key Then FindPkt = i: Exit Function
-    Next i
+Private Function MailKey(ByVal s As Long, ByVal perKey As Long) As String
+    MailKey = s & "|" & perKey
 End Function
 
+' The packet with this Key ("202608|12345GR|LICENSED"), 0 if none is open.
+Public Function FindPkt(ByVal key As String) As Long
+    If mPktByKey.Exists(key) Then FindPkt = mPktByKey(key)
+End Function
+
+' The first line of the refund type list with the report's words for it.
 Private Function FindType(ByVal t As String) As Long
-    Dim i As Long
     t = Squash(t)
-    For i = 1 To mNType
-        If mTypeText(i) = t Then FindType = i: Exit Function
-    Next i
+    If mTypeByText.Exists(t) Then FindType = mTypeByText(t)
 End Function
 
 ' The first line of the refund type list with this name in folders and files. Two report
 ' wordings with one name share a packet.
 Private Function FindWord(ByVal tw As String) As Long
-    Dim i As Long
-    For i = 1 To mNType
-        If UCase$(mTypeWord(i)) = UCase$(tw) Then FindWord = i: Exit Function
-    Next i
+    If mTypeByWord.Exists(UCase$(tw)) Then FindWord = mTypeByWord(UCase$(tw))
+End Function
+
+' Adds i to the list kept under key k, starting the list if it's the first.
+Public Sub AddToList(lists As Object, ByVal k As String, ByVal i As Long)
+    If Not lists.Exists(k) Then lists.Add k, New Collection
+    lists(k).Add i
+End Sub
+
+' The list kept under key k, or an empty one when there's none.
+Public Function ListAt(lists As Object, ByVal k As String) As Collection
+    If lists.Exists(k) Then Set ListAt = lists(k) Else Set ListAt = New Collection
 End Function
 
 Public Function LicenseKey(ByVal s As String) As String
