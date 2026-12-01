@@ -11,9 +11,11 @@ packet from Refunds Due and makes an Outlook draft to send it.
 Once: download GA Refunds Tracking.xlsm and mf12_template.pdf into the
 same folder, and open it. If Excel blocks its macros, close it, right-click
 the file, Properties, tick Unblock, OK, and open it again. Then copy your
-Refunds Due list and paste it into Refunds Due, under its headers on row 4,
-do the same with your suppliers on Corp License Number, and save the
-workbook.
+Refunds Due list and paste it into Refunds Due, under its headers on row 4.
+Paste your suppliers into Corp License Number the same way, under its
+headers on row 1, each column under its own header: Corp, License Number,
+Contact name, Email address, Group Email Address, Additional Email, Short
+Name and NET. Any you don't have can stay blank. Then save the workbook.
 
 It opens on HOW TO, with the three buttons, the steps beside them and the
 version in small gray type under the title.
