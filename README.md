@@ -49,4 +49,4 @@ newer copy to get.
 | General | [GL sort](General/GL%20sort/) | 1 | Sorts and totals the month-end AP and AR general ledger. | [GLSort.bas](General/GL%20sort/GLSort.bas) |
 | General | [Sales tax recon](General/Sales%20tax%20recon/) | 1 | Reconciles the TERSE report against the AR sales report and shows only what disagrees. | [SalesTaxRecon.bas](General/Sales%20tax%20recon/SalesTaxRecon.bas) |
 | General | [State info](General/State%20info/) | 1 | One workbook for every state's returns, licenses, rates and contacts, one state per page. | [State Info.xlsx](General/State%20info/State%20Info.xlsx) |
-| General | [Work tracker](General/Work%20tracker/) | 1 | One list of everything you track, each added as one plain line. | [Tracker.bas](General/Work%20tracker/Tracker.bas) |
+| General | [Work tracker](General/Work%20tracker/) | 2 | One list of everything you track, each added as one plain line. | [Work Tracker.xlsm](General/Work%20tracker/Work%20Tracker.xlsm) |
