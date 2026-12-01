@@ -54,18 +54,19 @@ rest of its month went in shows on ENTRY as a later filing of its own.
 
 ## The MFD-33
 
-Each filing on ENTRY (a month and refund type) gets the state's MFD-33
-filled in, in that month's MFD-33 folder, named like Licensed MFD-33
-August 2026.pdf; a later filing's name adds the day the rest of its month
-went in. It has the company from SETUP, the month as the claim period,
-Excise Tax ticked, a line per fuel with its gallons and tax as ENTRY adds
-them up, and the reasons line from SETUP. Print it, fill in the Date of
-Claim, sign it and have it notarized, then upload it with the filing as
-ENTRY's banner says.
+Build packets fills in the state's MFD-33 for each filing on ENTRY (a
+month and refund type), the way it fills in the MF-12s. It goes in that
+month's MFD-33 folder, named like Licensed MFD-33 August 2026.pdf; a later
+filing's name adds the day the rest of its month went in. It has the
+company from SETUP, the month as the claim period, Excise Tax ticked, a
+line per fuel with its gallons and tax as ENTRY adds them up, and the
+reasons line from SETUP. Print it, fill in the Date of Claim, sign it and
+have it notarized, then upload it with the filing as ENTRY's banner says.
 
 If a filing changes after its MFD-33 is made (another MF-12 comes back, say),
-the next click puts (out of date) on the old one's name and makes a fresh
-one. CHECK lists the rename. A file the macro didn't make is never touched.
+the next Build packets puts (out of date) on the old one's name and makes a
+fresh one. CHECK lists the rename. A file the macro didn't make is never
+touched.
 
 ## The Omit x
 
