@@ -1,48 +1,44 @@
 # Georgia refunds, the MF-12 mailer
 
-Version 2
+Version 3
 
-An Excel macro for the GA tracking workbook that builds each supplier's
-MF-12 packet from Refunds Due and makes an Outlook draft to send it.
+An Excel workbook, GA Refunds Tracking.xlsm, that is a blank GA tracking
+workbook with its macro already in it. It builds each supplier's MF-12
+packet from Refunds Due and makes an Outlook draft to send it.
 
-## Putting the macros in
+## Setup
 
-The first time:
+Once: download GA Refunds Tracking.xlsm and mf12_template.pdf into the
+same folder, and open it. If Excel blocks its macros, close it, right-click
+the file, Properties, tick Unblock, OK, and open it again. Then copy your
+Refunds Due list and paste it into Refunds Due, under its headers on row 4,
+do the same with your suppliers on Corp License Number, and save the
+workbook.
 
-1. Open the GA tracking workbook and press Alt F11.
-2. Paste all of GARefundsReader.bas into a new module (Insert, Module,
-   Ctrl A, Ctrl V).
-3. Paste all of GARefundsWorker.bas into its own new module the same way.
-4. Save the workbook as .xlsm. Save mf12_template.pdf in the same folder.
+It opens on HOW TO, with the three buttons, the steps beside them and the
+version in small gray type under the title.
 
-To update, paste the new copy over the old one the same way: open each
-module under Modules, press Ctrl A, and paste the new GARefundsReader.bas
-over the reader and the new GARefundsWorker.bas over the worker. The top
-lines of each say which one it is.
+A new version comes as a new GA Refunds Tracking.xlsm. Nothing carries
+over from the old one, so download the new version and paste your lists
+into it the same way.
 
 ## The first run
 
-Press Alt F8 and run Refunds1_BuildPackets. It asks for the company's
-name and address and the packets folder, once each. Then it puts the HOW TO
-tab at the front, with the three buttons and the rest of the steps.
+Click Build packets on HOW TO. It asks for the company's name and address
+and the packets folder, once each, then makes SETUP, CHECK and ENTRY.
 
 ## Every open month at once
 
 Every button works every open month at once: there's no month to pick, and
-each month's packets go in that month's folder. An older SETUP tab loses its
-Month to work line on the first click. A row with MF-12 Sent filled in and
-no packet from this macro counts as sent by hand and is left alone, in every
-month.
+each month's packets go in that month's folder. A row with MF-12 Sent
+filled in and no packet from this macro counts as sent by hand and is left
+alone, in every month.
 
 ## ENTRY and Mark filed
 
 Mark filed asks Yes or No once for each month on ENTRY, so one month can be
 filed today and another later. A supplier whose MF-12 comes back after the
 rest of its month went in shows on ENTRY as a later filing of its own.
-
-Keyed x's the older version kept on its hidden Keyed marks tab go back
-beside their loads as each load shows on ENTRY. The tab is deleted once
-they're all back.
 
 ## The Omit x
 
