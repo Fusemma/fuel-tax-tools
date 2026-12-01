@@ -1,6 +1,6 @@
 # Georgia sales tax workbook
 
-Version 2
+Version 3
 
 The monthly Georgia sales tax returns, off-road and on-road, in one
 workbook. You paste in the month's two reports. Every county's rate comes
