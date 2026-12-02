@@ -11,4 +11,6 @@ c9249685dec8ee26d9a3cc44824d46b148e6106e43442b34e8608bb4a7f42a3b  General/State 
 ba457de8511253184fc636396772b0d38104f9b2ba7ba31b2dd1895bbf069d54  General/Work tracker/pictures/Today.png
 451f12097dc9016f30e3f273a990fbcc5391d917836139eb8ef3bff1e81c79f3  Georgia/Refunds MF-12 mailer/mf12_template.pdf > picture, object 439
 7f68143580d7b54ef3477a8a1148d1ac6176ca757704b4e64b68060fd3c54919  Georgia/Refunds MF-12 mailer/mf12_template.pdf > picture, object 440
+deea1e43fb52151e7fb9ba9afa6d403243966430c5b0f8a6559e1d3e7fdd4689  Georgia/Refunds MF-12 mailer/mfd33_template.pdf > picture, object 119
+38ec5343426df979648bab3fbbf506c9acddd1195ef0361f4ecbcaae8bf6abab  Georgia/Refunds MF-12 mailer/mfd33_template.pdf > picture, object 120
 1eafc26bcf943337c82e9510a457c42b5fa6c23d9b0be26783a25a6473758b77  General/State info/preview/State page 1.png
