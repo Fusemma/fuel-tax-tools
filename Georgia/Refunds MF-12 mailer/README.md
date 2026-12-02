@@ -38,6 +38,10 @@ Due, Refunds Filed, Refunds Received and Corp License Number, your SETUP
 answers and refund types, and your x's in Omit on CHECK and Keyed on
 ENTRY. Your old workbook isn't changed. Then click Build packets.
 
+Before it copies anything, it saves a backup of the new workbook in Backups
+in the packets folder your old one uses, so Undo last click can take the
+Bring over back. If no backup could be saved, its last box says so.
+
 ## The buttons
 
 Four big ones, in the order a month goes: Build packets, Make drafts, Add
@@ -52,7 +56,9 @@ address for the MFD-33, and the packets folder, once each, and puts them
 on SETUP. The trade name and mailing address can be left blank.
 
 If the packets folder is moved or renamed later, the next click stops
-before it makes anything and asks where it is now. Cancel changes nothing.
+before it makes anything and asks where it is now; Undo last click does
+too. Pick the folder that holds the month folders, like 2026-08 August. A
+folder with none in it is turned down, and Cancel changes nothing.
 
 ## Every open month at once
 
@@ -66,14 +72,24 @@ alone, in every month.
 Step 5 on HOW TO: click Add notarized MF-12 and pick the scan. It asks
 which packet it's for, and which MF-12 when the packet has more than one,
 copies the scan into the packet's folder with NOTARIZED in its name, then
-does what Build packets does. Your scan stays where it was, and a file
-already in the folder is never written over.
+does what Build packets does. A long list of packets comes in pages: type
+more to see the next ones. It asks everything before it changes anything,
+so Cancel at any question changes nothing. Your scan stays where it was,
+and a file already in the folder is never written over.
 
 Saving the scan into the packet's folder yourself, with NOTARIZED at the
 end of its name, still works: the next click sees it.
 
 A packet goes on ENTRY only once every MF-12 in it is back notarized and up
 to date.
+
+If its rows change after a copy came back, the packet is held off ENTRY and
+CHECK says to move the old MF-12 and its notarized copy out of the folder.
+No fresh MF-12 is made while the notarized copy is still there. Once both
+are out, Build packets makes a fresh one. Its email went before, so Make
+drafts won't send it: CHECK says to send it by hand, with the MF-12 and the
+invoices from the packet's folder attached. Your x's in Keyed wait while
+it's held and come back with it.
 
 ## ENTRY and Mark filed
 
@@ -91,8 +107,11 @@ newest 30 are kept.
 
 Undo last click puts every tab back the way it was before your last click,
 from that copy. It asks first, and Enter is No. Click it again to go one
-more click back. Files the macro saved (MF-12s, MFD-33s, invoices filed
-from INBOX) and Outlook drafts it made stay as they are.
+more click back. It uses only this workbook's own backups, even when
+another workbook uses the same packets folder. Files the macro saved
+(MF-12s, MFD-33s, invoices filed from INBOX, notarized copies Add notarized
+MF-12 filed) and Outlook drafts it made stay as they are. If a notarized
+copy went to the wrong packet, move it out of that folder by hand.
 
 ## The locks
 
