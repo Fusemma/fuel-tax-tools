@@ -1,25 +1,5 @@
 # Fuel tax tools
 
-Excel macros, workbooks and Word templates for state fuel and sales tax
-work. One folder per state. A tool for several states sits under
-Streamlined states, and tools not tied to a state sit under General. Each
-tool's folder has a README: what it does, how to set it up, what's still
-open.
-
-To get a file: click its name below. For a workbook or Word file, click
-the download button at the top right of the file. An .xlsm workbook has
-its macro in it already, so download it and use it. A .bas file is a macro:
-click the copy button at the top right of the file (GitHub calls it Copy
-raw file), then open the workbook, press Alt F11, click Insert, Module,
-and press Ctrl A, then Ctrl V to paste it in. To update a macro, open its
-module under Modules, press Ctrl A, and paste the new copy over it, so
-there's only ever one copy.
-
-Version is the number each tool shows: the first line of its macro, a
-small gray line on the tab a workbook opens on, and under the title of
-its README. If the one you have is lower than the one here, there's a
-newer copy to get.
-
 | State | Tool | Version | What it does | Download |
 |---|---|---|---|---|
 | Alabama | [Rates check](Alabama/Rates%20check/) | 2 | Shows which local rates changed going into this month and next, from the state's taxrates.csv. | [AL Rates Check.xlsm](Alabama/Rates%20check/AL%20Rates%20Check.xlsm) |
