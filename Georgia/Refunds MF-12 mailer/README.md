@@ -1,6 +1,6 @@
 # Georgia refunds, the MF-12 mailer
 
-Version 5
+Version 6
 
 An Excel workbook, GA Refunds Tracking.xlsm, that is a blank GA tracking
 workbook with its macro already in it. It builds each supplier's MF-12
@@ -38,15 +38,10 @@ Due, Refunds Filed, Refunds Received and Corp License Number, your SETUP
 answers and refund types, and your x's in Omit on CHECK and Keyed on
 ENTRY. Your old workbook isn't changed. Then click Build packets.
 
-Before it copies anything, it saves a backup of the new workbook in Backups
-in the packets folder your old one uses, so Undo last click can take the
-Bring over back. If no backup could be saved, its last box says so.
-
 ## The buttons
 
 Four big ones, in the order a month goes: Build packets, Make drafts, Add
-notarized MF-12 and Mark filed. Under them, two smaller ones for now and
-then: Undo last click and Bring over my old workbook.
+notarized MF-12 and Mark filed.
 
 ## The first run
 
@@ -56,8 +51,7 @@ address for the MFD-33, and the packets folder, once each, and puts them
 on SETUP. The trade name and mailing address can be left blank.
 
 If the packets folder is moved or renamed later, the next click stops
-before it makes anything and asks where it is now; Undo last click does
-too. Pick the folder that holds the month folders, like 2026-08 August. A
+before it makes anything and asks where it is now. Pick the folder that holds the month folders, like 2026-08 August. A
 folder with none in it is turned down, and Cancel changes nothing.
 
 ## Every open month at once
@@ -97,21 +91,6 @@ Mark filed asks Yes or No once for each month on ENTRY, so one month can be
 filed today and another later. Enter is No, so a stray Enter files nothing.
 A supplier whose MF-12 comes back after the rest of its month went in
 shows on ENTRY as a later filing of its own.
-
-## Saving, backups and Undo
-
-Every click saves the workbook when it's done, also a click that stops
-partway. Before a click changes anything, a copy of the workbook goes in
-Backups in the packets folder, named for the button and the time. The
-newest 30 are kept.
-
-Undo last click puts every tab back the way it was before your last click,
-from that copy. It asks first, and Enter is No. Click it again to go one
-more click back. It uses only this workbook's own backups, even when
-another workbook uses the same packets folder. Files the macro saved
-(MF-12s, MFD-33s, invoices filed from INBOX, notarized copies Add notarized
-MF-12 filed) and Outlook drafts it made stay as they are. If a notarized
-copy went to the wrong packet, move it out of that folder by hand.
 
 ## The locks
 
