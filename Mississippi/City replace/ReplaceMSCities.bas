@@ -14,13 +14,13 @@ Private Const CITY_HEADER As String = "Ship To City"
 Private swaps As Object
 Private counts As Object
 
-' ---- The list ----
-' One line per city:  Swap "city on the report", "city the site takes"
-' To add a city, copy a line and change the two names.
-' To take one out, delete its line.
-' Capitals and extra spaces don't matter.
+' ======== PUT YOUR CITIES HERE ========
+' Type each city on its own line between "Private Sub TheList()" and "End Sub", like this:
+'     Swap "CITY ON THE REPORT", "CITY THE SITE TAKES"
+' No ' in front of your lines, or Excel skips them.
+' To take a city out, delete its line. Capitals and extra spaces don't matter.
 Private Sub TheList()
-    ' Swap "CITY ON THE REPORT", "CITY THE SITE TAKES"
+
 End Sub
 
 Public Sub ReplaceMSCities()
