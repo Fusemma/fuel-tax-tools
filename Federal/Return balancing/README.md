@@ -31,10 +31,12 @@ furthest apart and the rows billed wrong. Beside exempt diesel
 (Balancing G37) sits its kerosene (type C): Form 720 claims kerosene on
 line 8a and diesel on line 7a. The light on MAIN says All clear or the
 first thing to fix; the gray lines right under it, also on CHECK, are
-notes worth a look, but they don't turn the light red. CHECK also
-catches a Collected report copied short, as a filter on its Detail tab
-would leave it, since every sale has both an excise line and a LUST
-line. No macro.
+notes worth a look, but they don't turn the light red. A filter left
+on a Collected report's Detail tab: CHECK catches one on a tax column
+(Category, Tax Name or Tax Exemption), since every sale has an excise
+line and a LUST line and that filter splits them. A filter on order,
+customer or ship-to drops whole sales, both lines, so only the TERSE's
+ties catch it, when the TERSE is pasted. No macro.
 
 ## Each month
 
@@ -52,16 +54,19 @@ The steps are on MAIN.
   the month it's sold. Last month's table also takes claimed clear or
   claimed gas, for a load whose refund you already claimed last month:
   it comes out of this month's exempt sales, and out of the 1-15
-  block's too when it was invoiced the 1st to the 15th.
+  block's too when it was invoiced the 1st to the 15th. A claimed load
+  whose order is blank or isn't on this month's exempt sales turns the
+  light red, so check the order number.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
   Superfund collected isn't in any of the six reports, so its still off
   can't be traced from them. While it's inside the Superfund note band
   on LISTS (1% of the superfund AR GL you type in oilspill K5), it
-  shows in gray under the light on MAIN and doesn't turn the light red.
-  Past the band, as a typo in a superfund GL would be, or with K5
-  blank, it turns the light red.
+  shows in gray under the light on MAIN as left over and doesn't turn
+  the light red. Past the band, as a typo in a superfund GL would be,
+  or with K5 blank, it turns the light red. The 1% is a starting pick,
+  not settled: a $1,000 typo can stay inside it. You set it on LISTS.
 - Diesel's still off can hold a few dollars: purchase rows billed
   short by more than Tax in Price's LUST in price, or an X DROP load
   the supplier billed and the customer wasn't. They stay in still off
