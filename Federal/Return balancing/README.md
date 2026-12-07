@@ -29,9 +29,11 @@ explain and what's still off. With the TERSE in, LOADS ties sold
 gallons kind by kind, finds the on-truck loads and lists the orders
 furthest apart and the rows billed wrong. Beside exempt diesel
 (Balancing G37) sits its kerosene (type C): Form 720 claims kerosene on
-line 8a and diesel on line 7a. The light on MAIN says All clear or the
-first thing to fix; the gray lines right under it, also on CHECK, are
-notes worth a look, but they don't turn the light red. A filter left
+line 8a and diesel on line 7a. A claimed load comes off the kerosene
+only up to its order's own kerosene gallons, since those orders carry
+diesel too. The light on MAIN says All clear or the first thing to
+fix; the gray lines right under it, also on CHECK, are notes worth a
+look, but they don't turn the light red. A filter left
 on a Collected report's Detail tab: CHECK catches one on a tax column
 (Category, Tax Name or Tax Exemption), since every sale has an excise
 line and a LUST line and that filter splits them. A filter on order,
@@ -64,7 +66,10 @@ The steps are on MAIN.
   light red, so check the order number. So does an order typed claimed
   for more gallons than it sold exempt this month, its rows added up;
   fewer shows a gray note to type the whole load if its whole refund
-  was claimed.
+  was claimed. An order typed claimed and as another kind on last
+  month's table turns it red too: type the load once. So does a load's
+  gallons typed below zero or as text, or a claimed load's left blank
+  or 0.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
