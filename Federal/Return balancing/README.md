@@ -38,6 +38,11 @@ line and a LUST line and that filter splits them. A filter on order,
 customer or ship-to drops whole sales, both lines, so only the TERSE's
 ties catch it, when the TERSE is pasted. No macro.
 
+Printed, gas recap is portrait at full size on 6 pages: the recap
+across 4, then the on-truck table, then what the TERSE finds. dsl
+recap is landscape, fit to one page wide, on 2: the recap, then the
+on-truck table.
+
 ## Each month
 
 The steps are on MAIN.
@@ -56,7 +61,10 @@ The steps are on MAIN.
   it comes out of this month's exempt sales, and out of the 1-15
   block's too when it was invoiced the 1st to the 15th. A claimed load
   whose order is blank or isn't on this month's exempt sales turns the
-  light red, so check the order number.
+  light red, so check the order number. So does an order typed claimed
+  for more gallons than it sold exempt this month, its rows added up;
+  fewer shows a gray note to type the whole load if its whole refund
+  was claimed.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
