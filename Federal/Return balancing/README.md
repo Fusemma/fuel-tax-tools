@@ -27,11 +27,14 @@ the on-truck loads and the EOM pulls. Under each recap's "should be
 close to zero" sit the sales and supplier rounding, the lines you
 explain and what's still off. With the TERSE in, LOADS ties sold
 gallons kind by kind, finds the on-truck loads and lists the orders
-furthest apart and the rows billed wrong. The light on MAIN says All
-clear or the first thing to fix; gray notes under it on CHECK are
-worth a look but don't hold the light. CHECK also catches a Collected
-report copied short, as a filter on its Detail tab would leave it,
-since every sale has both an excise line and a LUST line. No macro.
+furthest apart and the rows billed wrong. Beside exempt diesel
+(Balancing G37) sits its kerosene (type C): Form 720 claims kerosene on
+line 8a and diesel on line 7a. The light on MAIN says All clear or the
+first thing to fix; the gray lines right under it, also on CHECK, are
+notes worth a look, but they don't turn the light red. CHECK also
+catches a Collected report copied short, as a filter on its Detail tab
+would leave it, since every sale has both an excise line and a LUST
+line. No macro.
 
 ## Each month
 
@@ -47,13 +50,18 @@ The steps are on MAIN.
 - A refund is claimed in the month the fuel is sold, so an exempt load
   on truck is typed clear or gas like any load, and its refund goes on
   the month it's sold. Last month's table also takes claimed clear or
-  claimed gas, for a load whose refund last month's 720 already
-  claimed: it comes out of this month's exempt sales.
+  claimed gas, for a load whose refund you already claimed last month:
+  it comes out of this month's exempt sales, and out of the 1-15
+  block's too when it was invoiced the 1st to the 15th.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
-- The superfund rate on LISTS is 2026's, $0.18 a barrel. Superfund
-  collected isn't in any of the six reports, so its still off can't be
-  traced from them: CHECK shows it as a gray note.
+- The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
+  Superfund collected isn't in any of the six reports, so its still off
+  can't be traced from them. While it's inside the Superfund note band
+  on LISTS (1% of the superfund AR GL you type in oilspill K5), it
+  shows in gray under the light on MAIN and doesn't turn the light red.
+  Past the band, as a typo in a superfund GL would be, or with K5
+  blank, it turns the light red.
 - Diesel's still off can hold a few dollars: purchase rows billed
   short by more than Tax in Price's LUST in price, or an X DROP load
   the supplier billed and the customer wasn't. They stay in still off
