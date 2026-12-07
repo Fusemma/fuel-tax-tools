@@ -28,7 +28,10 @@ close to zero" sit the sales and supplier rounding, the lines you
 explain and what's still off. With the TERSE in, LOADS ties sold
 gallons kind by kind, finds the on-truck loads and lists the orders
 furthest apart and the rows billed wrong. The light on MAIN says All
-clear or the first thing to fix. No macro.
+clear or the first thing to fix; gray notes under it on CHECK are
+worth a look but don't hold the light. CHECK also catches a Collected
+report copied short, as a filter on its Detail tab would leave it,
+since every sale has both an excise line and a LUST line. No macro.
 
 ## Each month
 
@@ -36,16 +39,21 @@ The steps are on MAIN.
 
 ## Open
 
-- Tax-paid additive moves to fuel by one rule: an additive row with
-  federal dollars billed. If you moved additive gallons by hand before,
-  compare the first month's count with yours; MAIN lists each row.
-- An exempt load on truck from last month comes out of exempt diesel
-  the month it's typed. Check which month's claim its refund belongs on.
+- Tax-paid additive moves to fuel by one rule: an additive row the
+  supplier billed federal tax on, its Dollars cell showing a figure,
+  $0.00 included. It counts clear or dyed by its product type. If you
+  moved additive gallons by hand before, compare the first month's
+  count with yours; MAIN lists each row.
+- A refund is claimed in the month the fuel is sold, so an exempt load
+  on truck is typed clear or gas like any load, and its refund goes on
+  the month it's sold. Last month's table also takes claimed clear or
+  claimed gas, for a load whose refund last month's 720 already
+  claimed: it comes out of this month's exempt sales.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS is 2026's, $0.18 a barrel. Superfund
   collected isn't in any of the six reports, so its still off can't be
-  traced from them.
+  traced from them: CHECK shows it as a gray note.
 - Diesel's still off can hold a few dollars: purchase rows billed
   short by more than Tax in Price's LUST in price, or an X DROP load
   the supplier billed and the customer wasn't. They stay in still off
