@@ -4,7 +4,7 @@
 # needs a new look and a new line. The check prints the line to add.
 96367138dc44ce09bf2c8f0f8e49348a1478d2c5c0af69bbc2bbc38b63cdcead  Federal/Forms templates/Exemption Certificate - TEMPLATE.docx > docProps/thumbnail.jpeg
 96367138dc44ce09bf2c8f0f8e49348a1478d2c5c0af69bbc2bbc38b63cdcead  Federal/Forms templates/Notification Certificate - TEMPLATE.docx > docProps/thumbnail.jpeg
-c9249685dec8ee26d9a3cc44824d46b148e6106e43442b34e8608bb4a7f42a3b  General/State info/preview/State page 2.png
+d0a01c4d5938be8010aac995f0f28c6a408ddf91784ee614e91b09530a9d2e12  General/State info/preview/State page 2.png
 7afca8db58715b28714dfa72ee5193e71bbc4e3f4d1d6195f751599bffc1b72b  General/Work tracker/pictures/Items.png
 51a05811ca38a85f018ba7a56b6b99b98000de23dbab64cc22d0c7df0f711945  General/Work tracker/pictures/Log.png
 7dfba5fb22e6720a170092f4877bd70c8dd331f57647237ff77e859109b0cbe0  General/Work tracker/pictures/Month.png
@@ -13,4 +13,4 @@ ba457de8511253184fc636396772b0d38104f9b2ba7ba31b2dd1895bbf069d54  General/Work t
 7f68143580d7b54ef3477a8a1148d1ac6176ca757704b4e64b68060fd3c54919  Georgia/Refunds MF-12 mailer/mf12_template.pdf > picture, object 440
 deea1e43fb52151e7fb9ba9afa6d403243966430c5b0f8a6559e1d3e7fdd4689  Georgia/Refunds MF-12 mailer/mfd33_template.pdf > picture, object 119
 38ec5343426df979648bab3fbbf506c9acddd1195ef0361f4ecbcaae8bf6abab  Georgia/Refunds MF-12 mailer/mfd33_template.pdf > picture, object 120
-1eafc26bcf943337c82e9510a457c42b5fa6c23d9b0be26783a25a6473758b77  General/State info/preview/State page 1.png
+b8f04819ae93605ff62a2889363bae4ce24fdb926ac645f55b124e8e9c9763d4  General/State info/preview/State page 1.png
