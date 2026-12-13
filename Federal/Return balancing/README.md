@@ -44,25 +44,20 @@ The Collected figures are added up on COLLECTED WORK first, with the
 figures and names your own Collected files add them up by: Excise Tax
 Paid, Lust Tax Paid, Lust Tax In Price, Excise and Transit, Excise
 Exempt-Gov't by product with the Half Month beside it, and the Lust
-Total and Excise Total rows with S/B 0. Each recap cell reads its
-figure from there, and Goes to names the cell.
+Total and Excise Total rows with S/B 0. The recaps read their
+Collected figures from there, and Goes to names the cell.
 
 One macro keeps the month's file small. Each time you save, it takes
 the TERSE rows the sheet never counts off the TERSE tab and empties
-the TERSE columns nothing reads. An order with no row the sheet counts
-keeps its first row, since the on-truck finder looks for every order.
-It keeps the columns the sheet reads and four to trace a load by: Ship
-To State, Ship To City, Customer Name and Ship To Name. No other tab
-changes, and only CHECK's TERSE row count goes down. It leaves the
-TERSE whole, and the file big, when the tab doesn't hold the TERSE or
-runs past row 40,000, when it's protected or a table, when rows on it
-are hidden or filtered, when it has notes, comments or merged cells or
-anything typed to its right, or when Excel is set to calculate by hand
-or is still calculating. When its dates run into a second month it
-keeps every row and only empties the columns. The macro never shows a
-box. Rows a save took off don't come back: if you give a left-out
-product type a line on LISTS later, paste the TERSE again, as LISTS
-says.
+the columns nothing reads. It keeps one row for each order with none
+counted, for the on-truck finder, and four columns to trace a load by:
+Ship To State, Ship To City, Customer Name and Ship To Name. No figure
+changes but CHECK's TERSE row count. Any time it can't be sure, as
+when the TERSE tab has hidden or filtered rows, notes, merged cells or
+anything typed beside it, or Excel is set to calculate by hand, it
+leaves the TERSE whole and the file stays big. It never shows a box.
+Rows a save took off don't come back: paste the TERSE again to see
+them, or after you give a product type a line on LISTS.
 
 Printed, gas recap is portrait at full size on 6 pages: the recap
 across 4, then the on-truck table, then what the TERSE finds. dsl
@@ -80,20 +75,19 @@ The steps are on MAIN.
   $0.00 included. It counts clear or dyed by its product type. If you
   moved additive gallons by hand before, compare the first month's
   count with yours; MAIN lists each row.
-- A refund is claimed in the month the fuel is sold, so an exempt load
-  on truck is typed clear or gas like any load, and its refund goes on
-  the month it's sold. Last month's table also takes claimed clear or
-  claimed gas, for a load whose refund you already claimed last month:
-  it comes out of this month's exempt sales, and out of the 1-15
-  block's too when it was invoiced the 1st to the 15th. A claimed load
-  whose order is blank or isn't on this month's exempt sales turns the
-  light red, so check the order number. So does an order typed claimed
-  for more gallons than it sold exempt this month, its rows added up;
-  fewer shows a gray note to type the whole load if its whole refund
-  was claimed. An order typed claimed and as another kind on last
-  month's table turns it red too: type the load once. So does a load's
-  gallons typed below zero or as text, or a claimed load's left blank
-  or 0.
+- Which month an exempt load on truck goes on is still open. Last
+  month's on-truck table takes claimed clear or claimed gas: that load
+  comes out of this month's exempt sales, and out of the 1-15 block's
+  too when it was invoiced the 1st to the 15th, and its dollars come
+  off at LUST. Typed clear or gas, it stays in this month's exempt
+  sales. A claimed load whose order is blank or isn't on this month's
+  exempt sales turns the light red, so check the order number. So does
+  an order typed claimed for more gallons than it sold exempt this
+  month; fewer shows a gray note. An order typed claimed and as another
+  kind turns it red too: type the load once. So does a load's gallons
+  typed below zero or as text, or a claimed load's left blank or 0.
+- No tab is protected, so a formula cell takes typing. Type only in
+  the yellow cells.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
