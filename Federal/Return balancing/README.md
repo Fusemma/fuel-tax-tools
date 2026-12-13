@@ -38,7 +38,31 @@ on a Collected report's Detail tab: CHECK catches one on a tax column
 (Category, Tax Name or Tax Exemption), since every sale has an excise
 line and a LUST line and that filter splits them. A filter on order,
 customer or ship-to drops whole sales, both lines, so only the TERSE's
-ties catch it, when the TERSE is pasted. No macro.
+ties catch it, when the TERSE is pasted.
+
+The Collected figures are added up on COLLECTED WORK first, with the
+figures and names your own Collected files add them up by: Excise Tax
+Paid, Lust Tax Paid, Lust Tax In Price, Excise and Transit, Excise
+Exempt-Gov't by product with the Half Month beside it, and the Lust
+Total and Excise Total rows with S/B 0. Each recap cell reads its
+figure from there, and Goes to names the cell.
+
+One macro keeps the month's file small. Each time you save, it takes
+the TERSE rows the sheet never counts off the TERSE tab and empties
+the TERSE columns nothing reads. An order with no row the sheet counts
+keeps its first row, since the on-truck finder looks for every order.
+It keeps the columns the sheet reads and four to trace a load by: Ship
+To State, Ship To City, Customer Name and Ship To Name. No other tab
+changes, and only CHECK's TERSE row count goes down. It leaves the
+TERSE whole, and the file big, when the tab doesn't hold the TERSE or
+runs past row 40,000, when it's protected or a table, when rows on it
+are hidden or filtered, when it has notes, comments or merged cells or
+anything typed to its right, or when Excel is set to calculate by hand
+or is still calculating. When its dates run into a second month it
+keeps every row and only empties the columns. The macro never shows a
+box. Rows a save took off don't come back: if you give a left-out
+product type a line on LISTS later, paste the TERSE again, as LISTS
+says.
 
 Printed, gas recap is portrait at full size on 6 pages: the recap
 across 4, then the on-truck table, then what the TERSE finds. dsl
@@ -84,3 +108,12 @@ The steps are on MAIN.
   short by more than Tax in Price's LUST in price, or an X DROP load
   the supplier billed and the customer wasn't. They stay in still off
   until you explain them on the lines above it.
+- COLLECTED WORK's Excise Total rows take the X DROP off too, so their
+  S/B 0 is 0. If your own Collected files' Excise Total leaves the X
+  DROP in, yours shows it. The S/B 0 cell's note says so.
+- When a save leaves the TERSE whole, nothing on the sheet says so; the
+  file just stays big, and CHECK's TERSE row count shows the whole
+  report.
+- A shape drawn on the TERSE stays where it is when a save takes rows
+  off, and a cell's fill on a row that goes ends up on an empty row far
+  down. Neither changes a number; a pasted report brings neither.
