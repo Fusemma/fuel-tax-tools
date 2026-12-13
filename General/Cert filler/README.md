@@ -1,8 +1,10 @@
 # Cert filler
 
-Version 1
+Version 2
 
 Fills 13 exemption and resale certificates for a supplier packet from one tab of company details. Type the company once on COMPANY and press Fill the certificates. Every form on FORMS comes out as its own PDF, in a folder named for the supplier and today's date inside a Filled certs folder beside the workbook. No Acrobat needed.
+
+In a very deep folder, the supplier's name in that folder's name is cut short, or left off, so the files still fit what Windows takes. If even the date alone won't fit, the message says to move the workbook to a shorter folder, like Documents.
 
 A picture of your signature named signature.jpg, in the same folder as the workbook, goes on each form's signature line. Without it, the line is left blank to sign.
 
