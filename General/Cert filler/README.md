@@ -1,8 +1,8 @@
 # Cert filler
 
-Version 2
+Version 3
 
-Fills 13 exemption and resale certificates for a supplier packet from one tab of company details. Type the company once on COMPANY and press Fill the certificates. Every form on FORMS comes out as its own PDF, in a folder named for the supplier and today's date inside a Filled certs folder beside the workbook. No Acrobat needed.
+Fills 17 exemption and resale certificates for a supplier packet from one tab of company details. Type the company once on COMPANY and press Fill the certificates. Every form on FORMS comes out as its own PDF, in a folder named for the supplier and today's date inside a Filled certs folder beside the workbook. No Acrobat needed.
 
 In a very deep folder, the supplier's name in that folder's name is cut short, or left off, so the files still fit what Windows takes. If even the date alone won't fit, the message says to move the workbook to a shorter folder, like Documents.
 
@@ -25,8 +25,14 @@ The forms, each from the site of the state or group that issues it, December 202
 | MI 3372 | [Michigan Sales and Use Tax Certificate of Exemption](https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/3372.pdf) |
 | VA FT-200 | [Virginia Certificate of Exemption, wholesale fuel (rev 12/09)](https://www.tax.virginia.gov/sites/default/files/taxforms/motor-vehicle-wholesale-fuel-sales/any/ft-200-any.pdf) |
 | MA ST-4 | [Massachusetts Sales Tax Resale Certificate (rev 8/16)](https://www.mass.gov/doc/form-st-4-sales-tax-resale-certificate/download) |
+| NY FT-940 | [New York Certification of Use of Motor Fuel Purchased in Volume (11/18)](https://www.tax.ny.gov/pdf/current_forms/petrol/ft940.pdf) |
+| NY FT-1001 | [New York Exemption Certificate for Diesel Motor Fuel Interdistributor Transactions (11/18)](https://www.tax.ny.gov/pdf/current_forms/petrol/ft1001.pdf) |
+| NY FT-1002 | [New York Certification of Use of Diesel Motor Fuel Purchased in Volume (11/18)](https://www.tax.ny.gov/pdf/current_forms/petrol/ft1002.pdf) |
+| CT CERT-116 | [Connecticut Exempt Petroleum Products Certificate (rev 10/23)](https://portal.ct.gov/drs/sales-tax/exemption-certificates) |
 
-Not in it: NY FT-940, FT-1001 and FT-1002, and CT CERT-116. Their PDFs have no fillable boxes, so they're still filled by hand.
+The last four come from their states with no boxes to fill. The boxes are added on top of the state's own page, which is otherwise unchanged; a tick marks an X, as those forms ask.
+
+Not in it: LA R-1064, which Louisiana issues to you; there's no blank to fill.
 
 Open:
 - The boxes ticked on FORMS are first picks for a buyer for resale; check them against each form before it goes out.
@@ -34,3 +40,7 @@ Open:
 - VA ST-10 has one field for "Trading as" and "Address", so the address shows on both lines.
 - CA CDTFA-230's phone goes after the printed area-code brackets, not in them.
 - NC E-595E's title box takes 10 letters; a longer title gets a warning.
+- NY FT-1001 is ticked for highway diesel (certification 2), and CT CERT-116 for diesel fuel not used to generate electricity: check those against what you buy.
+- On the three New York forms the signature goes beside the printed label, since the space under it is too short.
+- CT CERT-116's lines for the distributor's own federal and Connecticut numbers are left blank.
+- If a state puts out a new version of one of the last four, this still fills the old one until it's updated.
