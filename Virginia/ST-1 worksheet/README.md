@@ -13,7 +13,7 @@ A light at the top of ST-1 says whether every check is OK. No macro. It needs Mi
 
 Don't filter or delete anything on the paste tabs, and don't delete rows or columns on TERSE or AR. Don't type in ENTRY's list. It fills itself in.
 
-Exempt orders need the same regional and local tax lines as taxed ones, marked exempt. The order check (check 12) holds them to it.
+Exempt orders need the same regional and local tax lines as taxed ones, marked exempt.
 
 **When something changes**
 

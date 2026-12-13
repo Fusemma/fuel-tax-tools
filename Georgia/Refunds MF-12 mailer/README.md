@@ -6,12 +6,10 @@ Works the running list of GA refunds. It files the invoices into packets, fills 
 
 Keep mf12_template.pdf and mfd33_template.pdf in the same folder as the workbook.
 
-Not on HOW TO yet:
-- On the printed MFD-33, fill in the Date of Claim, sign it and have it notarized.
-- To leave a supplier's packet out, type x in Omit beside it on CHECK.
+On the printed MFD-33, fill in the Date of Claim, sign it and have it notarized. To leave a supplier's packet out, type x in Omit beside it on CHECK.
 
 **New version**
 
 Download the new GA Refunds Tracking.xlsm beside the templates and open it. Click Bring over my old workbook and pick your old one. Your old workbook isn't changed.
 
-Open: nothing.
+Open: HOW TO doesn't carry the two MFD-33 and Omit lines above yet.

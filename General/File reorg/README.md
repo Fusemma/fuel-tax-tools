@@ -6,7 +6,7 @@ Writes a shared drive's folder tree to a text file on the desktop, to map it bef
 
 **Once**
 
-Near the top of ListShareFolders.bas, set SHARE_PATH to the drive to map. Copy it from File Explorer's address bar.
+In the macro's Settings, set SHARE_PATH to the drive to map. Copy it from File Explorer's address bar.
 
 Run it again right before the reorg starts, for a fresh listing.
 

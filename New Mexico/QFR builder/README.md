@@ -19,7 +19,4 @@ Each is one line at the top of the macro. Alt F11 asks for the code's password.
 
 The business partner's FEIN is always left blank. No line at the top changes that.
 
-Open: New Mexico's clean fuel rule says three kinds of loads get reported, and this doesn't report them right yet:
-- Dyed imports are left out. Turning dyed loads on writes every dyed load as exempt, which is too broad.
-- Loads lifted at a New Mexico rack and delivered out of state are dropped.
-- Loads delivered for sale on tribal lands have no way to be marked.
+Open: dyed imports are left out, though New Mexico's clean fuel rule says they get reported. Turning dyed loads on writes every dyed load as exempt, which is too broad.

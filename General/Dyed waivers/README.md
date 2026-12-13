@@ -10,7 +10,7 @@ Federal is first, then a row for each state read so far, 32 of them, A to Z. Eac
 - whether the tax on those gallons is still owed
 - whether the seller is covered
 - the window
-- the order itself, with its number and date, and the day its official page was read
+- the order, letter or notice itself, with its number and date, and the day its official page was read
 
 The Today column says whether each order is in effect, ends within 14 days, has ended or has not started yet. The row turns green, amber or gray to match. The line under the title counts the states in effect today and the ones ending soon, and gives the federal window.
 

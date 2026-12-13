@@ -9,8 +9,8 @@ On a file that also goes through the supplier license check, run that one first.
 **What the colors mean**
 
 - Each matched group gets its own color and moves below the upload lines, under a banner. Check them, then delete them.
-- Red: a credit with no matching rebill. It may mean amending a prior return.
-- Gray: a line with no BOL or no gallons. Check it by hand.
+- Red: a credit with no matching rebill. It moves below the upload lines too, under its own banner. It may mean amending a prior return.
+- Gray: a line with no BOL or no gallons. Check it by hand. Lines at the very bottom of the list with no BOL, or a total, are cut from the copy instead.
 
 On each BOL it tries, in order:
 

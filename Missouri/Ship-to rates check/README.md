@@ -6,11 +6,11 @@ An Access database that re-matches every ship-to against the DOR's boundary file
 
 **Once**
 
-The setup is in mo_rates_notes.txt. After that, everything runs from the MO Rates Check form. Its How to use it panel, at the right, has every step: where to get the DOR's two files each quarter, and what to do with them.
+The first time, SetUp in MORatesCheck.bas builds the database's tables and the MO Rates Check form. After that, everything runs from the form. Its How to use it panel, at the right, has every step: where to get the DOR's two files each quarter, and what to do with them.
 
 **Where the state data goes**
 
-Each quarter goes in its own file in the data folder, %LOCALAPPDATA%\MO Rates Check, unless you change DataFolder in Settings. It keeps the two newest quarters, so the database stays a few MB and never needs compacting. A load builds Loading.accdb first, so a bad file changes nothing.
+Each quarter goes in its own file in the data folder, %LOCALAPPDATA%\MO Rates Check, unless you change DataFolder in the Settings table. It keeps the two newest quarters, so the database stays a few MB. A bad file changes nothing.
 
 To change the How to use it text, change HowToText in the .bas.
 
