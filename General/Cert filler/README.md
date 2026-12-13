@@ -40,7 +40,9 @@ Open:
 - VA ST-10 has one field for "Trading as" and "Address", so the address shows on both lines.
 - CA CDTFA-230's phone goes after the printed area-code brackets, not in them.
 - NC E-595E's title box takes 10 letters; a longer title gets a warning.
-- NY FT-1001 is ticked for highway diesel (certification 2), and CT CERT-116 for diesel fuel not used to generate electricity: check those against what you buy.
-- On the three New York forms the signature goes beside the printed label, since the space under it is too short.
-- CT CERT-116's lines for the distributor's own federal and Connecticut numbers are left blank.
+- NY FT-1001 comes with no kind of fuel and no certification ticked; tick the ones that fit on FORMS. Certification 2, for one, is only for highway diesel "being delivered by pipeline, railcar, barge, tanker (ship), or other marine vessel to a terminal", or sold within a terminal where it was so delivered. Its lines for the seller's own numbers are left for the seller.
+- CT CERT-116 is ticked only for diesel fuel "other than diesel fuel to be used in an electric generating facility to generate electricity"; check it against what you buy.
+- On FT-940 and FT-1002 the signature goes beside the printed label, since the space under it is too short.
+- CT CERT-116's lines for the distributor's own federal and Connecticut numbers are left blank. If you have no Connecticut number, the form asks why; type it on FORMS.
+- Version 3 adds an NY ID line on COMPANY, so the lines below it sit one row lower than before. If you copy your details from an earlier copy, copy them line by line.
 - If a state puts out a new version of one of the last four, this still fills the old one until it's updated.
