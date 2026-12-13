@@ -14,12 +14,4 @@ On a file that also goes through the credit rebill matcher, run this one first a
 
 The column just past the data says why each line moved. Red and suspended lines list the licenses the seller does hold. Orange says Not on the state's list, and a line with no number says No taxpayer number.
 
-**To look up numbers without the macro**
-
-In Excel, click Data, then From Web. For the link, right-click Download on the Licensed Fuels Taxpayer Search page and click Copy link. Load it, and name the table Fuels (Table Design, Table Name box). Put your taxpayer numbers in column A of another sheet. In B2, type this and fill it down:
-
-    =TEXTJOIN(", ",TRUE,FILTER(Fuels[Permit Type],Fuels[Taxpayer ID]&""=A2&"","NOT ON LIST"))
-
-Each row shows every Texas license that number holds. To refresh it by itself, click Data, Queries & Connections. Right-click the query, click Properties, and check Refresh data when opening the file.
-
 Open: it matches on the 11-digit Texas taxpayer number only, so a column of federal IDs finds nothing. When not one number matches, the message says so. The state's list has no dates: it shows who is licensed today, not when a license started or ended.

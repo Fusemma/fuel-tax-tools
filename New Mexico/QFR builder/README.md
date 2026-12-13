@@ -16,7 +16,11 @@ Each is one line at the top of the macro. Alt F11 asks for the code's password.
 - NO2ULCNRT counts as clear diesel.
 - Dyed loads are left out.
 - The business partner is the terminal name.
+- Ethanol is 10% of an E10 load.
 
 The business partner's FEIN is always left blank. No line at the top changes that.
 
-Open: dyed imports are left out, though New Mexico's clean fuel rule says they get reported. Turning dyed loads on writes every dyed load as exempt, which is too broad.
+Open:
+- Dyed imports are left out, though New Mexico's clean fuel rule says they get reported. Turning dyed loads on writes every dyed load as exempt, which is too broad.
+- Ethanol is a flat share of the E10 load. The rule has its own formula for ethanol, with quantities at 60 degrees.
+- The EPA Facility ID column is always blank. The rule asks for it "if applicable", and the upload template's row check settles whether import rows need it.

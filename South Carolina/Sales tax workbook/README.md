@@ -2,7 +2,7 @@
 
 Version 1
 
-The monthly South Carolina return, the ST-3 and its ST-389, from the AR sales taxes report and the TERSE, pasted whole. RETURN and ST-389 have the lines to type into MyDORWAY. Each local tax files under the kind ST-575 lists for the place, whatever the system named it. The light on MAIN says All clear or the first thing to fix. No macro. LISTS comes filled in with the product types, the AR tax names and ST-575's taxes for every county and town.
+The monthly South Carolina return, the ST-3 and its ST-389, from the AR sales taxes report and the TERSE, pasted whole. RETURN and ST-389 have the lines to type into MyDORWAY. Each local tax files under the kind ST-575 lists for the place, whatever the system named it. The light on MAIN says All clear or the first thing to fix. No macro. It needs Excel 2019 or later, or Microsoft 365. LISTS comes filled in with the product types, the AR tax names and ST-575's taxes for every county and town.
 
 The steps are on MAIN.
 

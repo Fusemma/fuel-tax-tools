@@ -4,7 +4,11 @@ Version 2
 
 Shows what changed in the city and county sales and use tax rates. It reads the CDTFA's quarterly rates spreadsheet.
 
-The steps are on What changed, beside the Check new rates file button, and on the How to use tab. The first list you load is the baseline; each list after it is checked against the one before.
+The steps are on What changed, beside the Check new rates file button, and on the How to use tab.
+
+**Once**
+
+The first list you load is the baseline, and each list after it is checked against the one before. So load the list from the quarter before first, then the newest one.
 
 **New version**
 

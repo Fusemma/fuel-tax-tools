@@ -6,7 +6,8 @@ The quarterly Missouri use tax worksheet, one copy a quarter. Paste in each mont
 
 The steps are on READ ME, beside the light: the quarter's start, bringing last quarter's codes over, each month's pastes, and the usual fixes.
 
+A product type that isn't on LISTS goes in its first empty yellow row. Tell whoever keeps this workbook, so the next copy comes with it.
+
 Open:
 - The blank comes with three jurisdiction codes: Nodaway 6.1%, Stoddard 6.225% and Clay 9.725%. When you add a code at work, tell whoever keeps this workbook, so the next copy comes with it.
-- When a product type shows up that isn't on LISTS, add it in the first empty yellow row, then tell whoever keeps this workbook.
 - The county check reads a county with or without periods, with COUNTY or CO at the end, and with SAINT spelled out. If the light says a real Missouri county isn't one, tell whoever keeps this workbook.

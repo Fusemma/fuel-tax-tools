@@ -12,4 +12,4 @@ On the printed MFD-33, fill in the Date of Claim, sign it and have it notarized.
 
 Download the new GA Refunds Tracking.xlsm beside the templates and open it. Click Bring over my old workbook and pick your old one. Your old workbook isn't changed.
 
-Open: HOW TO doesn't carry the two MFD-33 and Omit lines above yet.
+Open: HOW TO doesn't say yet to fill in the MFD-33's Date of Claim and have it notarized, or how to leave a packet out with Omit.
