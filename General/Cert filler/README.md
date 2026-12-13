@@ -2,11 +2,11 @@
 
 Version 1
 
-Fills the exemption and resale certificates in a supplier packet from one tab of company details. Type the company once on COMPANY and press Fill the certificates. Every form on FORMS comes out as its own PDF in a Filled certs folder beside the workbook, dated today. No Acrobat needed.
+Fills 13 exemption and resale certificates for a supplier packet from one tab of company details. Type the company once on COMPANY and press Fill the certificates. Every form on FORMS comes out as its own PDF, in a folder named for the supplier and today's date inside a Filled certs folder beside the workbook. No Acrobat needed.
 
 A picture of your signature named signature.jpg, in the same folder as the workbook, goes on each form's signature line. Without it, the line is left blank to sign.
 
-The forms, each from the state's own site, December 2026:
+The forms, each from the site of the state or group that issues it, December 2026:
 
 | Form | What it is |
 |---|---|
@@ -24,4 +24,11 @@ The forms, each from the state's own site, December 2026:
 | VA FT-200 | [Virginia Certificate of Exemption, wholesale fuel (rev 12/09)](https://www.tax.virginia.gov/sites/default/files/taxforms/motor-vehicle-wholesale-fuel-sales/any/ft-200-any.pdf) |
 | MA ST-4 | [Massachusetts Sales Tax Resale Certificate (rev 8/16)](https://www.mass.gov/doc/form-st-4-sales-tax-resale-certificate/download) |
 
-Open: the boxes ticked on FORMS are first picks for a buyer for resale; check them against each form before it goes out. MA ST-4 has the buyer certify it holds a valid Massachusetts Vendor's Registration.
+Not in it: NY FT-940, FT-1001 and FT-1002, and CT CERT-116. Their PDFs have no fillable boxes, so they're still filled by hand.
+
+Open:
+- The boxes ticked on FORMS are first picks for a buyer for resale; check them against each form before it goes out.
+- MA ST-4 has the buyer certify it holds a valid Massachusetts Vendor's Registration.
+- VA ST-10 has one field for "Trading as" and "Address", so the address shows on both lines.
+- CA CDTFA-230's phone goes after the printed area-code brackets, not in them.
+- NC E-595E's title box takes 10 letters; a longer title gets a warning.
