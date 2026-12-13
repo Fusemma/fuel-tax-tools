@@ -6,4 +6,4 @@ One workbook for every state's returns, licenses, rates, contacts and tax setups
 
 The How to use tab says how it works. The preview folder has pictures of the State page.
 
-Open: the tax setups columns are a first guess.
+Open: the workbook still waits on a look-over, and the tax setups columns are a first guess.

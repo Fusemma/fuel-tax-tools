@@ -15,7 +15,7 @@ Each quarter goes in its own file in the data folder, %LOCALAPPDATA%\MO Rates Ch
 The How to use it text is HowToText in the database's code. Change it there.
 
 Open:
-- Where two towns have a street of the same name and both list the house number, the narrower range wins even across towns. A ship-to can then get the other town's rate, so it can show a wrong Fix or OK. Check a Fix on the state's map before changing the system.
+- Where two towns have a street of the same name and both list the house number, the narrower range wins even across towns. A ship-to can then get the other town's rate, so it can show a wrong Fix or OK. Where a ship-to's street name is in more than one town, check it on the state's map before you go by the result.
 - How the ship-to list comes isn't settled. Three rules aren't confirmed yet:
   - An active, non-exempt ship-to with Tax empty is flagged as no rate set up.
   - Tax that matches the sales rate is flagged as the sales rate.
