@@ -59,11 +59,8 @@ rows, notes, merged cells or anything typed beside it, or Excel is set
 to calculate by hand, it leaves the TERSE whole. Either way, a gray
 line beside the button says what the click did. It never shows a box.
 Rows a click took off don't come back, and Ctrl Z can't undo it: paste
-the TERSE again to see them, or after you give a product type a line
-on LISTS.
-
-The GL account number cells beside each recap's title show
-#0000-00000: type over it.
+the TERSE again to see them, and again after you give a product type a
+line on LISTS.
 
 Printed, gas recap is portrait at full size on 6 pages: the recap
 across 4, then the on-truck table, then what the TERSE finds. dsl
@@ -92,14 +89,13 @@ The steps are on MAIN.
   month; fewer shows a gray note. An order typed claimed and as another
   kind turns it red too: type the load once. So does a load's gallons
   typed below zero or as text, or a claimed load's left blank or 0.
-- No tab is protected, so a formula cell takes typing. Type only in
-  the yellow cells and over the #0000-00000 account numbers.
+- No tab is protected, so nothing stops typing over a formula.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
   Superfund has no check: it's a pass through and won't balance, so
   nothing on CHECK or MAIN looks at it, and the oilspill superfund
-  block works as before.
+  block works as on your own sheet.
 - Diesel's still off can hold a few dollars: purchase rows billed
   short by more than Tax in Price's LUST in price, or an X DROP load
   the supplier billed and the customer wasn't. They stay in still off
