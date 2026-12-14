@@ -2,21 +2,14 @@
 
 Version 2
 
-What it does: an Excel workbook, AL Rates Check.xlsm, that reads the
-state's monthly taxrates.csv, the big file with the whole history, and
-shows which of the local rates you watch changed going into this month
-and into next month.
+Shows which local rates you watch changed going into this month and into next month. It reads the state's monthly taxrates.csv, the big file with the whole history.
 
-Setup: download AL Rates Check.xlsm and open it. If Excel blocks its
-macros, close it, right-click the file, Properties, tick Unblock, OK, and
-open it again. The steps are on its What changed tab, beside the Check
-new rates file button. Each month, download taxrates.csv from the DOR's
-local rates page, press the button, pick the file, and save the workbook.
+The steps are on What changed, beside the Check new rates file button.
 
-A new version comes as a new AL Rates Check.xlsm. Nothing carries over
-from the old one, so download the new version and load the newest file
-into it. The version you have is in small gray type on What changed,
-under the steps.
+**New version**
 
-Which rates it watches (sellers use, general rate) is one line to change
-at the top of the macro (Alt F11 asks for the code's password).
+Download the new AL Rates Check.xlsm and load the newest taxrates.csv into it. Nothing carries over from the old one. Your version is in small gray type on What changed, under the steps.
+
+**To change which rates it watches**
+
+The rates it watches are two lines at the top of the macro: the tax type (sellers use) and the rate type (general). Alt F11 asks for the code's password.
