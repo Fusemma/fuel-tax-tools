@@ -2,35 +2,21 @@
 
 Version 1
 
-What it does: an Access database (MORatesCheck.bas) that loads the DOR's
-quarterly boundary and total-rate files, keeps the last two quarters,
-re-matches every ship-to against the boundary file, and shows where the
-use tax rate changed, which ship-tos need fixing (one scrolling list; a
-click on a ship-to's 123456/1 copies it), and the ones to look up on the
-state's map. Each quarter's state data goes in its own file on the PC's
-own drive (the DataFolder setting, %LOCALAPPDATA%\MO Rates Check unless
-changed), so the database stays a few MB and never needs compacting.
+An Access database that re-matches every ship-to against the DOR's boundary file each quarter. It shows where the use tax rate changed, which ship-tos need fixing, and the ones to look up on the state's map. It keeps the last two quarters. In Ship-tos to fix, a click on a ship-to's 123456/1 copies it.
 
-Setup: in a new blank Access database, paste all of MORatesCheck.bas
-into a new module (Alt F11, Insert, Module, Ctrl A, Ctrl V), save it as
-MORatesCode, run SetUp once
-(mo_rates_notes.txt has the clicks). Then everything runs from the MO
-Rates Check form, and its How to use it panel at the right is the whole
-guide: where to get the DOR's two files each quarter (DOR Boundary
-Database and DOR Jurisdiction and Total Rate Database, under the quarter
-in the Remote Seller and Marketplace Facilitator box on dor.mo.gov >
-Taxation > Business > Sales/Use Tax, skipping DOR Rate Database), that
-picking the .csv loads the .xlsx beside it, and every step after.
-The panel's text is HowToText in the .bas; change it there.
+**Once**
 
-Where the state data goes: one file per quarter in the data folder,
-named by its date (Quarter 2026-10-01.accdb), the two newest kept and an
-older one deleted. A load builds Loading.accdb first, so a bad file
-changes nothing. The Use tax changes results are in the newer quarter's
-file; the database holds only the ship-tos, settings, forms and the code.
+The first time, in a new blank Access database, SetUp in MORatesCheck.bas builds the tables and the MO Rates Check form. After that, everything runs from the form. Its How to use it panel, at the right, has every step: where to get the DOR's two files each quarter, and what to do with them.
 
-Open: how the ship-to list comes isn't settled. Three rules aren't
-confirmed yet: an active, non-exempt ship-to with Tax empty is flagged
-as no rate set up; Tax that matches the sales rate is flagged as the
-sales rate; the list's county is a cross-check, and a different county
-goes to the map.
+**Where the state data goes**
+
+Each quarter goes in its own file in the data folder, %LOCALAPPDATA%\MO Rates Check, unless you change DataFolder in the Settings table. It keeps the two newest quarters, so the database stays a few MB. A bad file changes nothing.
+
+The How to use it text is HowToText in the database's code. Change it there.
+
+Open:
+- Where two towns have a street of the same name and both list the house number, the narrower range wins even across towns. A ship-to can then get the other town's rate, so it can show a wrong Fix or OK. Where a ship-to's street name is in more than one town, check it on the state's map before you go by the result.
+- How the ship-to list comes isn't settled. Three rules aren't confirmed yet:
+  - An active, non-exempt ship-to with Tax empty is flagged as no rate set up.
+  - Tax that matches the sales rate is flagged as the sales rate.
+  - The list's county is a cross-check, and a different county goes to the map.

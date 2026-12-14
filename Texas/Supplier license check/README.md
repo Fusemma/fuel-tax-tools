@@ -2,46 +2,16 @@
 
 Version 1
 
-What it does: an Excel macro (SupplierLicenseCheck.bas) for a Texas
-file that may only hold sellers licensed as a supplier. It reads the
-state's list of licensed fuels taxpayers and moves each line whose
-seller holds no supplier license for that fuel, diesel or gasoline,
-below the lines to keep, under a banner, for you to check and delete.
-Red: licensed, but not as a supplier of that fuel; a distributor or a
-permissive supplier lands here. Orange: the number isn't on the state's
-list. Gray: no number, or the supplier license is suspended. Each line
-it moves gets the licenses the seller does hold, in the column just
-past the data.
+For a Texas file that may only hold sellers licensed as a supplier. It reads the state's list of licensed fuels taxpayers, permitted-fuels-taxpayers.csv, which the state updates nightly. Each line whose seller holds no supplier license for that fuel, diesel or gasoline, moves below the lines to keep, under a banner, for you to check and delete. It works on a copy of the sheet, named with SUPPLIERS on the end, so the original isn't changed. The note at the top of SupplierLicenseCheck.bas says where to get the list and what it asks for.
 
-The state's list: on comptroller.texas.gov go to Taxes, Motor Fuels
-IFTA and Interstate Truckers, then Diesel Fuel or Gasoline. Under
-Additional Resources click Licensed Fuels Taxpayer Search, then the
-Download button. It saves permitted-fuels-taxpayers.csv. The state
-updates it nightly.
+On a file that also goes through the credit rebill matcher, run this one first and delete what it moves down.
 
-Setup: in the workbook that holds the Texas file, paste all of
-SupplierLicenseCheck.bas into a new module (Alt F11, Insert, Module,
-Ctrl A, Ctrl V), click on that sheet, and run
-CheckSupplierLicenses. It asks you to click a cell in the column with
-the seller's Texas taxpayer number, then for the first row of data, D
-or G for the fuel, and the list you downloaded. It works on a copy of
-the sheet named with SUPPLIERS on the end, so the original is not
-touched. On a file that also goes through the credit rebill matcher,
-run this one first and delete what it moves down.
+**What the colors mean**
 
-To look up numbers without the macro: in Excel, Data, From Web.
-For the link, right-click the Download button on the search page and
-pick Copy link. Load it, then name the table Fuels (Table Design, Table
-Name box). Put your taxpayer numbers in column A of another sheet, and
-in B2, filled down:
+- Red: licensed, but not as a supplier of that fuel. A distributor or a permissive supplier lands here.
+- Orange: the number isn't on the state's list.
+- Gray: no number, or the supplier license is suspended.
 
-    =TEXTJOIN(", ",TRUE,FILTER(Fuels[Permit Type],Fuels[Taxpayer ID]&""=A2&"","NOT ON LIST"))
+The column just past the data says why each line moved. Red and suspended lines list the licenses the seller does hold. Orange says Not on the state's list, and a line with no number says No taxpayer number.
 
-Each row shows every Texas license that number holds. To refresh by
-itself: Data, Queries & Connections, right-click the query, Properties,
-check Refresh data when opening the file.
-
-Open: it matches on the 11-digit Texas taxpayer number only, so a
-column of federal IDs finds nothing; when not one number matches, the
-message says so. The state's list has no dates: it shows who is
-licensed today, not when a license started or ended.
+Open: it matches on the 11-digit Texas taxpayer number only, so a column of federal IDs finds nothing. When not one number matches, the message says so. The state's list has no dates: it shows who is licensed today, not when a license started or ended.
