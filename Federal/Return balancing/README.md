@@ -47,17 +47,23 @@ Exempt-Gov't by product with the Half Month beside it, and the Lust
 Total and Excise Total rows with S/B 0. The recaps read their
 Collected figures from there, and Goes to names the cell.
 
-One macro keeps the month's file small. Each time you save, it takes
-the TERSE rows the sheet never counts off the TERSE tab and empties
-the columns nothing reads. It keeps one row for each order with none
-counted, for the on-truck finder, and four columns to trace a load by:
-Ship To State, Ship To City, Customer Name and Ship To Name. No figure
-changes but CHECK's TERSE row count. Any time it can't be sure, as
-when the TERSE tab has hidden or filtered rows, notes, merged cells or
-anything typed beside it, or Excel is set to calculate by hand, it
-leaves the TERSE whole and the file stays big. It never shows a box.
-Rows a save took off don't come back: paste the TERSE again to see
-them, or after you give a product type a line on LISTS.
+One macro keeps the month's file small. It runs only when you click
+Trim TERSE, the small gray button on MAIN under the TERSE step; saving
+doesn't trim. It takes the TERSE rows the sheet never counts off the
+TERSE tab and empties the columns nothing reads. It keeps one row for
+each order with none counted, for the on-truck finder, and four
+columns to trace a load by: Ship To State, Ship To City, Customer Name
+and Ship To Name. No figure changes but CHECK's TERSE row count. Any
+time it can't be sure, as when the TERSE tab has hidden or filtered
+rows, notes, merged cells or anything typed beside it, or Excel is set
+to calculate by hand, it leaves the TERSE whole. Either way, a gray
+line beside the button says what the click did. It never shows a box.
+Rows a click took off don't come back, and Ctrl Z can't undo it: paste
+the TERSE again to see them, or after you give a product type a line
+on LISTS.
+
+The GL account number cells beside each recap's title show
+#0000-00000: type over it.
 
 Printed, gas recap is portrait at full size on 6 pages: the recap
 across 4, then the on-truck table, then what the TERSE finds. dsl
@@ -87,17 +93,13 @@ The steps are on MAIN.
   kind turns it red too: type the load once. So does a load's gallons
   typed below zero or as text, or a claimed load's left blank or 0.
 - No tab is protected, so a formula cell takes typing. Type only in
-  the yellow cells.
+  the yellow cells and over the #0000-00000 account numbers.
 - Superfund in price is the Tax in Price report's figure. If you typed
   it by hand before, compare the first month's with yours.
 - The superfund rate on LISTS, $0.18 a barrel, holds for 2026 and 2027.
-  Superfund collected isn't in any of the six reports, so its still off
-  can't be traced from them. While it's inside the Superfund note band
-  on LISTS (1% of the superfund AR GL you type in oilspill K5), it
-  shows in gray under the light on MAIN as left over and doesn't turn
-  the light red. Past the band, as a typo in a superfund GL would be,
-  or with K5 blank, it turns the light red. The 1% is a starting pick,
-  not settled: a $1,000 typo can stay inside it. You set it on LISTS.
+  Superfund has no check: it's a pass through and won't balance, so
+  nothing on CHECK or MAIN looks at it, and the oilspill superfund
+  block works as before.
 - Diesel's still off can hold a few dollars: purchase rows billed
   short by more than Tax in Price's LUST in price, or an X DROP load
   the supplier billed and the customer wasn't. They stay in still off
@@ -105,9 +107,8 @@ The steps are on MAIN.
 - COLLECTED WORK's Excise Total rows take the X DROP off too, so their
   S/B 0 is 0. If your own Collected files' Excise Total leaves the X
   DROP in, yours shows it. The S/B 0 cell's note says so.
-- When a save leaves the TERSE whole, nothing on the sheet says so; the
-  file just stays big, and CHECK's TERSE row count shows the whole
-  report.
-- A shape drawn on the TERSE stays where it is when a save takes rows
+- The line beside Trim TERSE says what the last click did. It stays
+  until the next click, even after you paste a new TERSE.
+- A shape drawn on the TERSE stays where it is when a click takes rows
   off, and a cell's fill on a row that goes ends up on an empty row far
   down. Neither changes a number; a pasted report brings neither.
