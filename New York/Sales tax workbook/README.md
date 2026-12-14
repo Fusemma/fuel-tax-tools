@@ -50,4 +50,3 @@ Open:
   row of that table.
 - An order with both gas and diesel on one AR line can't be split
   between step 5's gas and diesel columns. The light names it.
-- RECAP B3 holds a made-up account line. Type yours over it.

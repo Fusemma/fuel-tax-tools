@@ -1,6 +1,6 @@
 # Virginia ST-1 worksheet
 
-Version 2
+Version 3
 
 The monthly Virginia ST-1 sales and use tax return from two pasted
 reports. Paste the TERSE report and the AR sales tax by county report,
@@ -67,13 +67,11 @@ One legend line under the light on ST-1.
 
 ## The recap
 
-The month sits top left, then the title with the account number under
-it, then the lines, with a subtotal after Paid Thru AP and after Paid on
-DSL Return.
+The month sits top left, then the title, then the lines, with a
+subtotal after Paid Thru AP and after Paid on DSL Return.
 
 | Line | Where it comes from |
 |---|---|
-| Account number | type it, under the title |
 | Collected | type it: the AR GL amount |
 | AR Tax Paid, beside Collected | the AR report's Tax Paid lines added up; check 16 says LOOK when Collected is more than 1.00 off it |
 | Paid Thru AP | type it; no report here to check it against |
@@ -86,8 +84,8 @@ DSL Return.
 | Rounding | the second subtotal plus Discount, Crossing Months and AR In Price |
 | Order number Crossing months | type it, to the right of the label |
 
-The account number cell, the site's total cell and the crossing months
-sales cell each carry a note saying what goes there.
+The site's total cell and the crossing months sales cell each carry a
+note saying what goes there.
 
 ## What it checks
 
