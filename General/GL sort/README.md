@@ -2,12 +2,8 @@
 
 Version 1
 
-What it does: two Excel macros in GLSort.bas for the month-end general
-ledger. SortGL pulls the AP rows whose document number says ORD, or whose
-description says BANK or MISC, below a gap, one group per keyword, and
-sums the block on top. ARGLTotals sums the AR GL. Safe to run twice.
+Two macros for the month-end general ledger. SortGL sorts and totals the AP GL. ARGLTotals totals the AR GL. Each works on the sheet that's open.
 
-Setup: in the workbook, paste all of GLSort.bas into a new module
-(Alt F11, Insert, Module, Ctrl A, Ctrl V; to update, paste the new copy
-over the old one the same way) and run SortGL on the AP sheet,
-ARGLTotals on the AR sheet.
+SortGL moves the AP rows whose document number says ORD, or whose description says BANK or MISC, below a gap, one group per keyword. Then it sums the block left on top. It copies the sheet first, and it is safe to run twice.
+
+It also pairs each ORD with the payment that clears it, on the vendor and the amount. The payments drop to the bottom of the top block, shaded: green when the bill of lading matches too, yellow when one row has no bill of lading, orange when it's your call.
