@@ -1,10 +1,12 @@
 # New York sales tax workbook
 
-Version 5
+Version 6
 
 The New York sales and use tax return for part-quarterly (monthly) filers, one workbook a quarter. Paste in each month's five reports: AR Sales Taxes By County, the Terse Sales Report, AR Excise Taxes twice (the PPD one and the OTHER one), and the Purchase Report For PPD Sales. It fills the month's ST-809 with Schedule FR and Local Sales By Jurisdiction, the ST-810 with its Calculate step, and the RECAP. At quarter end the QTR tabs add the three months into the ST-810. One light on MAIN reads All clear, or names the first problem and what to do. No macro. Any Excel from 2010 on.
 
 Every void and rebill files on the return in the month it's billed, crossing month or not. To keep an order off the return, type its number in H18 on the month's RECAP: all its lines come off, and v/r xmo carries its tax.
+
+Dyed fuel (a product type whose Fuel is Dyed diesel on LISTS) stays off FR step 7. It still counts on FR step 1 and step 6.
 
 The steps are on MAIN, under the light.
 
