@@ -1,6 +1,6 @@
 # Georgia refunds, the MF-12 mailer
 
-Version 6
+Version 7
 
 Works the running list of GA refunds. It files the invoices into packets, fills each supplier's MF-12 and each filing's MFD-33, makes the Outlook drafts, and follows each refund until it's paid. The buttons and steps are on HOW TO.
 
