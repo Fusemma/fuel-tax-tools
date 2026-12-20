@@ -14,10 +14,13 @@ no such line fails, so a new tool can't skip it. For each tool:
   isn't a tool leaves it empty.
 
 With a base (a commit; a pull request passes the main branch it merges
-into), a tool with any file other than its README.md changed since the
-base must be one more than the base's number, or 1 if the base's README
-had none. A tool with nothing changed keeps the base's number. A folder
-that isn't in the base can start at any number.
+into), a tool with any file other than its README.md added or changed
+since the base must be one more than the base's number, or 1 if the
+base's README had none. A deleted file doesn't need one: a tool with files
+only deleted may keep the base's number or go up one. Keeping it means
+its workbook isn't saved again just to show a new number. A tool with
+nothing changed but its README keeps the base's number. A folder that
+isn't in the base can start at any number.
 
 Prints each problem; exit 1 on any.
 """
@@ -135,16 +138,18 @@ def main():
                 if code:
                     continue  # a new folder can start at any number
                 was = readme_version(old)
-                _, out = git(root, "diff", "--name-only", base, "--", rel + "/")
+                _, out = git(root, "diff", "--name-only", "--diff-filter=d", base, "--", rel + "/")
                 changed = [f for f in out.splitlines() if f and f != rel + "/README.md"]
+                _, out = git(root, "diff", "--name-only", "--diff-filter=D", base, "--", rel + "/")
+                gone = [f for f in out.splitlines() if f]
                 if changed:
                     want = (was or 0) + 1
                     if n != want:
                         problems.append(f"{rel}: {len(changed)} file(s) changed, so its version goes from "
                                         f"{was or 'none'} to {want}; it says {n}")
-                elif was is not None and n != was:
-                    problems.append(f"{rel}: no file but its README changed, so it stays Version {was}; "
-                                    f"it says {n}")
+                elif was is not None and n != was and not (gone and n == was + 1):
+                    problems.append(f"{rel}: no file added or changed, so it stays Version {was}"
+                                    + (f" or goes to {was + 1}" if gone else "") + f"; it says {n}")
 
     for p in problems:
         print(p)

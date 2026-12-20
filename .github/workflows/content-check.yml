@@ -13,7 +13,8 @@
 #
 # Also fails if a tool's version number isn't the same in its README,
 # its macros, its workbooks and the table in the top README, or if a
-# pull request changes a tool without adding one to its version.
+# pull request adds or changes a file in a tool without adding one to its
+# version. A file only deleted doesn't need one.
 # version_check.py says exactly what is read.
 name: content-check
 

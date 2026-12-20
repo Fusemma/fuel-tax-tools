@@ -20,7 +20,7 @@ import zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 CHECK = os.path.join(HERE, "content_check.py")
-STATE_PAGE = os.path.join(REPO, "General", "State info", "preview", "State page.pdf")
+STATE_PAGE = os.path.join(HERE, "state_page.pdf")  # a real exported page, kept here so a tool's folder can lose it
 results = []
 
 
@@ -171,7 +171,7 @@ def main():
               {"State page.pdf": state_page}, "fulton county", "blocked word")
         passes("PDF: State page.pdf with a word not on it", {"State page.pdf": state_page}, "wombat")
     else:
-        check("PDF: State page.pdf is in the repository", False, STATE_PAGE)
+        check("PDF: state_page.pdf is beside this test", False, STATE_PAGE)
     passes("PDF: a clean page passes", {"page.pdf": pdf(QUOKKA_ISLAND, HELVETICA)}, "wombat")
     passes("PDF: a clean page through a character map passes",
            {"page.pdf": pdf(GLYPH_OPS, GLYPH_FONT % b"/ToUnicode 6 0 R", stream(b"", CHARACTER_MAP), CID_FONT)},
