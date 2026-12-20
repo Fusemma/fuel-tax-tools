@@ -17,10 +17,10 @@ With a base (a commit; a pull request passes the main branch it merges
 into), a tool with any file other than its README.md added or changed
 since the base must be one more than the base's number, or 1 if the
 base's README had none. A deleted file doesn't need one: a tool with files
-only deleted may keep the base's number, so its workbook isn't saved
-again just to show a new one, or go up one. A tool with nothing changed
-but its README keeps the base's number. A folder that isn't in the base
-can start at any number.
+only deleted may keep the base's number or go up one. Keeping it means
+its workbook isn't saved again just to show a new number. A tool with
+nothing changed but its README keeps the base's number. A folder that
+isn't in the base can start at any number.
 
 Prints each problem; exit 1 on any.
 """
