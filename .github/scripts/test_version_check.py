@@ -158,11 +158,17 @@ def main():
     passes("side files deleted beside a workbook, its README line too, same version", tool_files(), side)
     spare = tool_files()
     spare["Federal/Templates/old.docx"] = b"PK an old template"
-    fails("a file deleted, the version moved up anyway", tool_files(f=2),
-          "Federal/Templates: no file added or changed, so it stays Version 1; it says 2", spare)
+    passes("a download deleted, one more as before", tool_files(f=2), spare)
+    fails("a file deleted, two more", tool_files(f=3),
+          "Federal/Templates: no file added or changed, so it stays Version 1 or goes to 2; it says 3", spare)
+    spare["Texas/Credit matcher/notes.txt"] = b"a side note\n"
     fixed = tool_files(m=2)
     fixed["Texas/Credit matcher/M.bas"] += b"' a fix\r\n"
-    passes("a file deleted and the macro changed, one more", fixed, spare)
+    passes("a file deleted and the macro beside it changed, one more", fixed, spare)
+    unfixed = tool_files()
+    unfixed["Texas/Credit matcher/M.bas"] += b"' a fix\r\n"
+    fails("a file deleted and the macro beside it changed, same version", unfixed,
+          "Texas/Credit matcher: 1 file(s) changed", spare)
     added = tool_files()
     added["Ohio/Recap/notes.txt"] = b"a new note\n"
     fails("a file added, same version", added, "Ohio/Recap: 1 file(s) changed", old)
