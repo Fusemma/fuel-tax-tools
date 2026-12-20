@@ -10,6 +10,8 @@ The recap checks wait until Collected A/R GL and Pd thru A/P are typed on that m
 
 The steps are on MAIN, under the light.
 
+It takes any quarter from June 2024 to December 2026. LISTS has Publication 718-F effective March 1, 2024, March 1, 2025, June 1, 2026, September 1, 2026 and December 1, 2026, and the quarter's first month picks the one in effect. Each earlier edition's rows and rates are the Schedule FR's for every quarter it covers, and the Calculate's are Form ST-810's: Suffolk at 8⅝% through February 2025.
+
 Open:
-- Rates are the Sales tax workbook's: LISTS has Publication 718-F effective September 1, 2026 and December 1, 2026, so it covers September 2026 to February 2027. An earlier quarter turns the light red until LISTS has its edition.
+- March to May 2024 isn't on LISTS: New York doesn't post that quarter's forms.
 - What's open on the Sales tax workbook is open here too: see its README.
