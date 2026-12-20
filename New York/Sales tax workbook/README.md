@@ -6,7 +6,7 @@ The New York sales and use tax return for part-quarterly (monthly) filers, one w
 
 Every void and rebill files on the return in the month it's billed, crossing month or not. To keep an order off the return, type its number in H18 on the month's RECAP: all its lines come off, and v/r xmo carries its tax.
 
-Dyed fuel (a product type whose Fuel is Dyed diesel on LISTS) stays off FR step 1 and step 7. Any PPD paid on it still counts on step 6.
+Dyed fuel (a product type whose Fuel is Dyed diesel on LISTS) stays off FR step 7. Dyed sold to GOVT stays off FR step 1 too. Dyed charged sales tax at 3 to 5% or per gallon still counts on FR step 1, the same as clear.
 
 The steps are on MAIN, under the light.
 
