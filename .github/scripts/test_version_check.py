@@ -83,6 +83,8 @@ def run(files, base_files=None):
                         else os.remove(os.path.join(folder, name))
             args.append("HEAD")
         write(folder, files)
+        if base_files is not None:
+            git(folder, "add", "-A")  # a pull request's files are all in git, new ones too
         r = subprocess.run(args, capture_output=True)
         return r.returncode, r.stdout.decode("utf-8", "replace")
     finally:
@@ -145,10 +147,25 @@ def main():
     two["Texas/Credit matcher/M.bas"] += b"' a fix\r\n"
     fails("a changed macro, two more than the base", two, "goes from 1 to 2; it says 3", old)
     fails("nothing changed but the version went up", tool_files(f=2),
-          "Federal/Templates: no file but its README changed, so it stays Version 1", old)
+          "Federal/Templates: no file added or changed, so it stays Version 1", old)
     reworded = tool_files()
     reworded["Texas/Credit matcher/README.md"] += b"One more line.\n"
     passes("only the README changed, same version", reworded, old)
+    side = tool_files()
+    side["Ohio/Recap/notes.txt"] = b"a side note\n"
+    side["Ohio/Recap/preview/page.png"] = b"not really a picture"
+    side["Ohio/Recap/README.md"] += b"- notes.txt: a side note.\n"
+    passes("side files deleted beside a workbook, its README line too, same version", tool_files(), side)
+    spare = tool_files()
+    spare["Federal/Templates/old.docx"] = b"PK an old template"
+    fails("a file deleted, the version moved up anyway", tool_files(f=2),
+          "Federal/Templates: no file added or changed, so it stays Version 1; it says 2", spare)
+    fixed = tool_files(m=2)
+    fixed["Texas/Credit matcher/M.bas"] += b"' a fix\r\n"
+    passes("a file deleted and the macro changed, one more", fixed, spare)
+    added = tool_files()
+    added["Ohio/Recap/notes.txt"] = b"a new note\n"
+    fails("a file added, same version", added, "Ohio/Recap: 1 file(s) changed", old)
     unversioned = tool_files()
     unversioned["Texas/Credit matcher/README.md"] = b"# Matcher\n\nWhat it does: a thing.\n"
     unversioned["Texas/Credit matcher/M.bas"] = b"Option Explicit\r\n"
