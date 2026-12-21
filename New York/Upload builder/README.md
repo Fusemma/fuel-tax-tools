@@ -1,6 +1,6 @@
 # NY upload builder
 
-Version 2
+Version 3
 
 Turns New York PBT schedule exports from Crystal into one Web File upload file. Pick one export, or the A and B exports of a schedule together. It does the three Notepad steps for you: each comma in the data becomes a space, 999999999 becomes nine spaces when it fills a whole field, and each * becomes a comma. It saves "<name> upload.txt" next to the first file you picked, and never changes the files you pick.
 
@@ -14,7 +14,7 @@ Use the new NY Upload Builder.xlsm. Nothing carries over from one run to the nex
 
 **Defaults**
 
-Each is one line at the top of the macro. Alt F11 asks for the code's password.
+Each is one line at the top of the macro. Alt F11 opens it.
 - The dummy FEINs it turns to spaces.
 - What a comma becomes.
 - The upload file is a .txt. Web File takes it the same as a .csv, and it opens in Notepad instead of Excel.

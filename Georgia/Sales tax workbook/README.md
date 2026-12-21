@@ -1,6 +1,6 @@
 # Georgia sales tax workbook
 
-Version 3
+Version 4
 
 The monthly Georgia sales tax returns, off-road and on-road, in one workbook. Paste in the month's two reports. Every county's rate comes from the state's ST-3 import template, so no rate is typed. Make the state's files fills the state's import file for each return.
 

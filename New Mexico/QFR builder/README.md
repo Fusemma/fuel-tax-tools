@@ -1,6 +1,6 @@
 # New Mexico QFR builder
 
-Version 2
+Version 3
 
 Turns the NON-EXCISE purchase report for New Mexico into rows for NMED's quarterly fuel report upload template (CTFP-ARCS, Liquids tab). The Upload sheet is in the template's column order. The CHECK sheet shows every report row and what happened to it.
 
@@ -12,7 +12,7 @@ Use the new NM QFR Builder.xlsm. Nothing carries over from one quarter to the ne
 
 **Defaults**
 
-Each is one line at the top of the macro. Alt F11 asks for the code's password.
+Each is one line at the top of the macro. Alt F11 opens it.
 - NO2ULCNRT counts as clear diesel.
 - Dyed loads are left out.
 - The business partner is the terminal name.
