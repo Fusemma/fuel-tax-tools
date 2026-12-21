@@ -1,6 +1,6 @@
 # Oklahoma sales tax workbook
 
-Version 1
+Version 2
 
 ## What it does
 
@@ -17,5 +17,6 @@ The steps are on MAIN.
 
 ## Open
 
-- A pipeline load is one whose Carrier has the word PIPELINE. October
-  had none, so this isn't checked against a filed return yet.
+- A pipeline load is one the AR excise report shows exempt for
+  pipeline: its Tax Exemption has the word PIPELINE. No real pipeline
+  load has checked this yet.
