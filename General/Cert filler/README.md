@@ -1,6 +1,6 @@
 # Cert filler
 
-Version 4
+Version 5
 
 Fills 17 exemption and resale certificates for a supplier packet from one tab of company details. Type the company once on COMPANY and press Fill the certificates. Every form on FORMS comes out as its own PDF, in a folder named for the supplier and today's date inside a Filled certs folder beside the workbook. No Acrobat needed.
 

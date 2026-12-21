@@ -1,6 +1,6 @@
 # Illinois rates check
 
-Version 2
+Version 3
 
 Shows which rates you watch changed since the last files you loaded: place, county, old rate, new rate and start date. It reads the two machine readable rate files the Department of Revenue posts, ordmache-current.txt and ordmacha-current.txt.
 
@@ -12,4 +12,4 @@ Download the new IL Rates Check.xlsm and load the newest files into it. Nothing 
 
 **To change which rates it watches**
 
-The rates it watches (general merchandise) are one line at the top of the macro. Alt F11 asks for the code's password.
+The rates it watches (general merchandise) are one line at the top of the macro. Alt F11 opens it.

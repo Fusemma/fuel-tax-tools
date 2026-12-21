@@ -1,6 +1,6 @@
 # Alabama rates check
 
-Version 2
+Version 3
 
 Shows which local rates you watch changed going into this month and into next month. It reads the state's monthly taxrates.csv, the big file with the whole history.
 
@@ -12,4 +12,4 @@ Download the new AL Rates Check.xlsm and load the newest taxrates.csv into it. N
 
 **To change which rates it watches**
 
-The rates it watches are two lines at the top of the macro: the tax type (sellers use) and the rate type (general). Alt F11 asks for the code's password.
+The rates it watches are two lines at the top of the macro: the tax type (sellers use) and the rate type (general). Alt F11 opens it.

@@ -1,6 +1,6 @@
 # Work tracker
 
-Version 2
+Version 3
 
 Keeps everything you track in one list. Add each thing as one plain line, like "call Huntsville back 11/17 9am" or "GA refund mailer monthly on the 5th", and it lands on the right day. The Today sheet shows what's late, what's due today and what's coming up. The how-to is on the Today sheet, on the right.
 

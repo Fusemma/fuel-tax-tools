@@ -1,6 +1,6 @@
 # California rates check
 
-Version 2
+Version 3
 
 Shows what changed in the city and county sales and use tax rates. It reads the CDTFA's quarterly rates spreadsheet.
 
