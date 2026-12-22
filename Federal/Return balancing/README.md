@@ -82,9 +82,7 @@ The steps are on MAIN.
   one nobody billed tax on. CHECK names it and the amount to type under
   Explained by hand if the supplier left the tax off. The sheet doesn't
   add that tax to the return.
-- An inventory load needs its Supplier Terminal Name left on its row.
-  Cleared, it reads as fuel nobody billed.
-- A barrel load from the Inventory supplier that isn't sold as PIPELINE
+- A pipeline load from the Inventory supplier that isn't sold as PIPELINE
   the same month counts as an inventory load, so its gallons are due.
 - A truck load on the same order as a pipeline sale counts as pipeline.
 - An order taxed wrong on a sale, or sold gallons that don't tie, turn
