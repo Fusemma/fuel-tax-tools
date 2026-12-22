@@ -1,6 +1,6 @@
 # Federal return balancing workbook
 
-Version 3
+Version 4
 
 ## What it does
 
@@ -14,31 +14,36 @@ its own tab:
 | Diesel purchase report, the PRE-SORT | the whole sheet | DSL PURCH |
 | Federal Gas Collected | its Detail tab | GAS COLLECTED |
 | Federal Diesel Collected | its Detail tab | DSL COLLECTED |
-| Tax in Price Monthly | its Results tab | TAX IN PRICE |
+| Tax in Price Monthly | its Results tab, with or without its title row | TAX IN PRICE |
 | TERSE, if you have it | its Results tab | TERSE |
 
-The sheet sorts every purchase row onto its line: fuel, pipeline (the
-rows under the report's blank gap), additive, and tax-paid additive,
-which counts with fuel. The purchase cells, the sales side, Tax in
-Price and the 1-15 block fill themselves. You type the GL amounts (the
-report's figure sits beside the gas and diesel AP and the gas AR, with
-a warning when they're more than $1.00 apart), the GL account numbers,
-the on-truck loads and the EOM pulls. Under each recap's "should be
-close to zero" sit the sales and supplier rounding, the lines you
-explain and what's still off. With the TERSE in, LOADS ties sold
-gallons kind by kind, finds the on-truck loads and lists the orders
-furthest apart and the rows billed wrong. Beside exempt diesel
-(Balancing G37) sits its kerosene (type C): Form 720 claims kerosene on
-line 8a and diesel on line 7a. A claimed load comes off the kerosene
-only up to its order's own kerosene gallons, since those orders carry
-diesel too. The light on MAIN says All clear or the first thing to
-fix; the gray lines right under it, also on CHECK, are notes worth a
-look, but they don't turn the light red. A filter left
-on a Collected report's Detail tab: CHECK catches one on a tax column
-(Category, Tax Name or Tax Exemption), since every sale has an excise
-line and a LUST line and that filter splits them. A filter on order,
-customer or ship-to drops whole sales, both lines, so only the TERSE's
-ties catch it, when the TERSE is pasted.
+The sheet sorts every purchase row onto its line: fuel, pipeline,
+inventory loads, additive, and tax-paid additive, which counts with
+fuel. A pipeline row is one whose order the Collected report sells as
+PIPELINE. An inventory load is any other fuel row whose Supplier
+Terminal Name has the Inventory supplier (MAIN C9) in it. Its gallons
+go on Balancing's Purchases lines and come out due on the 720. The
+purchase cells, the sales side, Tax in Price and the 1-15 block fill
+themselves. You type the GL amounts (the report's figure sits beside
+the gas and diesel AP and the gas AR, with a warning when they're more
+than $1.00 apart), the GL account numbers, the on-truck loads and the
+EOM pulls. Under each recap's "should be close to zero" sit the sales
+and supplier rounding, the lines you explain and what's still off. When
+a recap is still $1.00 or more off, CHECK names the order with the
+biggest billing mistake and the amount to type if that's it. With the
+TERSE in, LOADS ties sold gallons kind by kind, finds the on-truck
+loads and lists the orders furthest apart and the rows billed wrong.
+Beside exempt diesel (Balancing G37) sits its kerosene (type C): Form
+720 claims kerosene on line 8a and diesel on line 7a. A claimed load
+comes off the kerosene only up to its order's own kerosene gallons,
+since those orders carry diesel too. The light on MAIN says All clear
+or the first thing to fix; the gray lines right under it, also on
+CHECK, are notes worth a look, but they don't turn the light red. A
+filter left on a Collected report's Detail tab: CHECK catches one on a
+tax column (Category, Tax Name or Tax Exemption), since every sale has
+an excise line and a LUST line and that filter splits them. A filter on
+order, customer or ship-to drops whole sales, both lines, so only the
+TERSE's ties catch it, when the TERSE is pasted.
 
 The Collected figures are added up on COLLECTED WORK first, with the
 figures and names your own Collected files add them up by: Excise Tax
@@ -73,6 +78,15 @@ The steps are on MAIN.
 
 ## Open
 
+- A fuel row with a blank Dollars cell that isn't an inventory load is
+  one nobody billed tax on. CHECK names it and the amount to type under
+  Explained by hand if the supplier left the tax off. The sheet doesn't
+  add that tax to the return.
+- A pipeline load from the Inventory supplier that isn't sold as PIPELINE
+  the same month counts as an inventory load, so its gallons are due.
+- A truck load on the same order as a pipeline sale counts as pipeline.
+- An order taxed wrong on a sale, or sold gallons that don't tie, turn
+  the light red at $1.00 or more.
 - Tax-paid additive moves to fuel by one rule: an additive row the
   supplier billed federal tax on, its Dollars cell showing a figure,
   $0.00 included. It counts clear or dyed by its product type. If you
