@@ -1,6 +1,6 @@
 # Ohio PAT recap
 
-Version 6
+Version 7
 
 The quarterly Petroleum Activity Tax recap. Three month tabs add up to the quarter return and its EFT amount on QTR RECAP. One light at the top says what to look at. The steps are on QTR RECAP, at the right.
 
