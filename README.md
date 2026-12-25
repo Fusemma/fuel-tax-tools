@@ -34,6 +34,7 @@
 | General | [Dyed waivers](General/Dyed%20waivers/) | 1 | Shows where every state stands on dyed diesel on the road as of Nov 3, 2026, and whether each order is in effect today. | [Dyed Waivers.xlsx](General/Dyed%20waivers/Dyed%20Waivers.xlsx) |
 | General | [File reorg](General/File%20reorg/) | 1 | Writes a shared drive's folder tree to a text file, names only. | [ListShareFolders.bas](General/File%20reorg/ListShareFolders.bas) |
 | General | [GL sort](General/GL%20sort/) | 1 | Sorts and totals the month-end AP and AR general ledger. | [GLSort.bas](General/GL%20sort/GLSort.bas) |
+| General | [Rate changes](General/Rate%20changes/) | 1 | Every state's fuel tax rates for January 2027: what changes, the old and new rate, and the state's page for each. | [01-2027 Rate Change Verifications.xlsx](General/Rate%20changes/01-2027%20Rate%20Change%20Verifications.xlsx) |
 | General | [Sales tax recon](General/Sales%20tax%20recon/) | 1 | Reconciles the TERSE report against the AR sales report and shows only what disagrees. | [SalesTaxRecon.bas](General/Sales%20tax%20recon/SalesTaxRecon.bas) |
 | General | [State info](General/State%20info/) | 2 | One workbook for every state's returns, licenses, rates and contacts, one state per page. | [State Info.xlsx](General/State%20info/State%20Info.xlsx) |
 | General | [Work tracker](General/Work%20tracker/) | 3 | One list of everything you track, each added as one plain line. | [Work Tracker.xlsm](General/Work%20tracker/Work%20Tracker.xlsm) |
