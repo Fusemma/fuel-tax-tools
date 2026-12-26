@@ -13,12 +13,12 @@ Every state's fuel tax rates for January 2027 and what changes, as of Dec. 26, 2
 | Not settled | No rate to go by. INFORMATION says why |
 | Not on file | No rate or no state page yet |
 
-REFERENCE is the state's own page. SOURCE SAVED is the day that page was saved, the oldest one if there are several. LAST READ is the last day the rate was checked against the state's page. UPCOMING is what's already dated after Jan. 1. The Local changes tab has each city and county on file that changes, one line each.
+REFERENCE is the state's own page. SOURCE SAVED is the day that page was saved, the oldest one if there are several. A page with no saved copy isn't counted. LAST READ is the last day the rate was checked against the state's page. UPCOMING is what's already dated after Jan. 1. The Local changes tab has each city and county on file that changes, one line each.
 
 Open:
 - Georgia's suspension runs through Dec. 30 and has been extended before. Another order would hold off its Jan. 1 rates.
 - Alaska, Hawaii, Montana, New Hampshire and Vermont have no rates on it yet.
-- 3 rows say Check local: AL - Local MF, FL - Local Fuel Oil and OR - Local MF. Some of their city or county pages were last read in early December. Look at each one's list for anything posted since.
+- AL - Local MF and OR - Local MF say Check local. Some of their city or county pages were last read in early December. Look at each one's list for anything posted since. IL - Local MF is the same: 133 of its 144 were last read Dec. 7.
 - Danville, Illinois hasn't posted its January fuel tax rate. Its code raises it Jan. 1.
-- Warrenton, Oregon's tax may end July 1, 2027. That day isn't confirmed: the city's pages don't give it.
+- Warrenton, Oregon's tax ends July 1, 2027 unless the city adopts it again, by its Ordinance 1208-A, read Dec. 4. It wouldn't open again Dec. 25, so check with the city.
 - Colorado's list has new rates for Pueblo, Sterling and Wheat Ridge. Whether they tax dyed isn't on file.
