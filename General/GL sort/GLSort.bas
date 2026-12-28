@@ -9,7 +9,8 @@
 '
 ' ARGLTotals is for the AR GL. No sorting, just the sums,
 '   with the net (credit minus debit) under the credit column. Run again, it replaces its own sums.
-'   It stops at a blank row or a total, and never writes on a cell with something in it.
+'   It stops at a blank row or a total formula, and never writes on a cell with something in it.
+'   A total typed as a number counts as a row.
 '
 ' The sums always run from the first row down to the row right above them,
 ' so cutting rows out of the block can't stretch them. Leave the first row in place, though.
@@ -100,7 +101,7 @@ Public Sub SortGL()
     If debCol > 0 And credCol > 0 Then r = OwnSumRow(ws, headerRow + 1, ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1, debCol)
     If r > 0 Then
         MsgBox "This sheet already has an earlier run's sums on row " & Format$(r, "#,##0") & ". Nothing was changed. " & _
-               "To sort it again, paste the report on a new tab, with any rows added here since, and run it there.", vbExclamation
+               "To sort it again, paste the report on a new tab, make any changes you made here again, and run it there.", vbExclamation
         Exit Sub
     End If
 
@@ -499,7 +500,7 @@ Private Function DoTotals(ws As Worksheet, ByVal isAP As Boolean) As String
             f = ws.Cells(r, c).Formula
             If Len(f) > 0 And Not IsOwn(f, oldRow, debCol, credCol) And (r = sumRow Or c = netCol Or Not IsTotal(f)) Then
                 MsgBox "Nothing was added. Row " & Format$(r, "#,##0") & " already has something where the sums or the net would go. " & _
-                       "Delete the blank rows and any totals or net from row " & Format$(sumRow, "#,##0") & " down, then run it again.", vbExclamation
+                       "Take out everything under the headers that isn't a ledger row (blank rows, totals, the net, a balance you typed), then run it again.", vbExclamation
                 Exit Function
             End If
         Next r
