@@ -12,7 +12,7 @@
 '   It stops at a blank row or a total, and never writes on a cell with something in it.
 '
 ' The sums always run from the first row down to the row right above them,
-' so cutting rows out of the block can't stretch them.
+' so cutting rows out of the block can't stretch them. Leave the first row in place, though.
 '
 ' Both work on whatever sheet is active.
 
@@ -93,13 +93,14 @@ Public Sub SortGL()
         Exit Sub
     End If
 
-    ' Sums from an earlier run of either macro: stop here, before anything changes
+    ' Sums from an earlier run of either macro: stop, before anything changes
     lastCol = ws.Cells(headerRow, ws.Columns.Count).End(xlToLeft).Column
     debCol = FindHeaderCol(ws, headerRow, lastCol, DEBIT_HEADER)
     credCol = FindHeaderCol(ws, headerRow, lastCol, CREDIT_HEADER)
     If debCol > 0 And credCol > 0 Then r = OwnSumRow(ws, headerRow + 1, ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1, debCol)
     If r > 0 Then
-        MsgBox RanAlready(ws, r), vbExclamation
+        MsgBox "This sheet already has an earlier run's sums on row " & Format$(r, "#,##0") & ". Nothing was changed. " & _
+               "To sort it again, paste the report on a new tab, with any rows added here since, and run it there.", vbExclamation
         Exit Sub
     End If
 
@@ -124,7 +125,7 @@ Public Sub SortGL()
     If MAKE_BACKUP Then
         ws.Copy After:=ws
         On Error Resume Next
-        ActiveSheet.Name = CopyName(ws)
+        ActiveSheet.Name = Left$(ws.Name, 19) & " before sort"
         On Error GoTo CleanUp
         ws.Activate
     End If
@@ -299,24 +300,6 @@ CleanUp:
         MsgBox msg, vbInformation
     End If
 End Sub
-
-' The name SortGL gives its copy of the sheet
-Private Function CopyName(ws As Worksheet) As String
-    CopyName = Left$(ws.Name, 19) & " before sort"
-End Function
-
-' What SortGL says when the sheet has sums from an earlier run
-Private Function RanAlready(ws As Worksheet, ByVal r As Long) As String
-    Dim sh As Object
-    RanAlready = "This sheet already has an earlier run's sums on row " & Format$(r, "#,##0") & ". Nothing was changed. "
-    For Each sh In ws.Parent.Sheets
-        If StrComp(sh.Name, CopyName(ws), vbTextCompare) = 0 Then
-            RanAlready = RanAlready & "To sort again, run it on the tab named " & sh.Name & "."
-            Exit Function
-        End If
-    Next sh
-    RanAlready = RanAlready & "To sort it again, take the sums and the net off first."
-End Function
 
 ' ---- Pairing ----
 ' Looks for the payment that cleared an ORD: same amount, other side, vendor name starting the same.
@@ -516,7 +499,7 @@ Private Function DoTotals(ws As Worksheet, ByVal isAP As Boolean) As String
             f = ws.Cells(r, c).Formula
             If Len(f) > 0 And Not IsOwn(f, oldRow, debCol, credCol) And (r = sumRow Or c = netCol Or Not IsTotal(f)) Then
                 MsgBox "Nothing was added. Row " & Format$(r, "#,##0") & " already has something where the sums or the net would go. " & _
-                       "If row " & Format$(sumRow, "#,##0") & " is blank or just a total, delete it and run it again.", vbExclamation
+                       "Delete the blank rows and any totals or net from row " & Format$(sumRow, "#,##0") & " down, then run it again.", vbExclamation
                 Exit Function
             End If
         Next r
