@@ -1,12 +1,14 @@
 # Missouri ship-to rates check
 
-Version 2
+Version 3
 
 An Access database that re-matches every ship-to against the DOR's boundary file each quarter. It shows where the use tax rate changed, which ship-tos need fixing, and the ones to look up on the state's map. It keeps the last two quarters. In Ship-tos to fix, a click on a ship-to's 123456/1 copies it.
 
-**Once**
+It opens on the MO Rates Check form. The How to use it panel, at the right, has every step: where to get the DOR's two files each quarter, and what to do with them.
 
-The first time, in a new blank Access database, SetUp in MORatesCheck.bas builds the tables and the MO Rates Check form. After that, everything runs from the form. Its How to use it panel, at the right, has every step: where to get the DOR's two files each quarter, and what to do with them.
+**New version**
+
+Version 3 checks the same way as Version 2. If you already have Version 2 set up, keep using it. In a new copy, load the ship-to list again and type the map codes again. The state's two quarters stay on this PC, so they don't need loading again. Your version is in small gray type at the bottom left of the form.
 
 **Where the state data goes**
 
