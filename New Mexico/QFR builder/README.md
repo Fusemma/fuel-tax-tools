@@ -17,10 +17,12 @@ Each is one line at the top of the macro. Alt F11 opens it.
 - A dyed import goes up like clear diesel, and CHECK counts its gallons.
 - The business partner is the terminal name.
 - Ethanol is 10% of an E10 load.
-- The ethanol plant's EPA Facility ID is blank. Filled in, it goes on the ethanol rows.
+- The ethanol plant's EPA Facility ID is blank, for when the plant isn't known. Filled in, it goes on the ethanol rows.
 
 The business partner's FEIN is always left blank. No line at the top changes that.
 
 Open:
-- New Mexico has second lines that take gallons back off when the use fits: "Not used for transportation", for fuel that moves no people or goods, like a generator's, and exempt lines for some vehicles. The builder doesn't write them, so a dyed import stays on.
-- Ethanol is a flat share of the E10 load. The rule has its own formula for ethanol, with quantities at 60 degrees.
+- New Mexico's rule and its staff differ on dyed. The rule exempts it only for vehicles mainly in farm, construction, mining or timber work, on sales that can take a gross receipts tax credit. The FAQ calls dyed exempt through 2028 and names no uses, and staff say to add an "Exempt fuel - Dyed fuel" line after the import. The builder goes by the rule and never writes that line. An exempt line can't go on once the quarter's deadline has passed.
+- Other second lines take dyed or clear back off: "Not used for transportation", for fuel that moves no people or goods, like a generator's, and exempt lines for aircraft, locomotives and military tactical vehicles. The builder doesn't write those either.
+- Ethanol is a flat share of the E10 load.
+- The rule wants gallons at 60 degrees. The builder uses the report's Purchased Gallons as they are.
