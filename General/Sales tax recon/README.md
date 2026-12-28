@@ -1,9 +1,9 @@
 # Sales tax recon
 
-Version 1
+Version 2
 
-Reconciles the TERSE report against the AR sales report and shows only what doesn't agree. The two reports go on tabs named TERSE and AR SALES, and CompareReports writes the RECON sheet. It never changes the report tabs.
+Reconciles the TERSE report against the AR sales report and shows only what doesn't agree. Paste each report on its own tab and press Compare reports on HOW TO. RECON shows the totals, a line for each order that doesn't agree, and that order's full rows from both reports. It never changes the report tabs.
 
-It finds the columns by their header text and totals the lines per order number before it compares. The note at the top of SalesTaxRecon.bas says what RECON shows.
+It finds the columns by their header text and totals the lines per order number before it compares.
 
-Open: it builds its own RECON tab, so it's due to ship as one .xlsm with the macro in it.
+It compares TERSE's Total Product to AR's Taxable Sales. To compare other columns, change AMOUNT_PAIRS at the top of the macro. If you changed it in the old macro, change it here too. Alt F11 opens it.
