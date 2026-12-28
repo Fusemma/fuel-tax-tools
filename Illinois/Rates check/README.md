@@ -1,6 +1,6 @@
 # Illinois rates check
 
-Version 3
+Version 4
 
 Shows which rates you watch changed since the last files you loaded: place, county, old rate, new rate and start date. It reads the two machine readable rate files the Department of Revenue posts, ordmache-current.txt and ordmacha-current.txt.
 
