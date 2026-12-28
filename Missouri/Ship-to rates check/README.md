@@ -8,7 +8,7 @@ It opens on the MO Rates Check form. The How to use it panel, at the right, has 
 
 **New version**
 
-Version 3 checks the same way as Version 2. If you already have Version 2 set up, keep using it. In a new copy, load the ship-to list again and type the map codes again. The state's two quarters stay on this PC, so they don't need loading again. Your version is in small gray type at the bottom left of the form.
+Version 3 checks the same way as Version 2. If you already have Version 2 set up, keep using it. A new copy starts with no ship-tos: load the full list, or every list so far, and type the map codes again. The state's two quarters stay on this PC, so they don't need loading again. If you changed DataFolder in the Settings table, change it in the new copy too. Your version is in small gray type at the bottom left of the form.
 
 **Where the state data goes**
 
