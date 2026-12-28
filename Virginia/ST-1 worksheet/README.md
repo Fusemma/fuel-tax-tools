@@ -1,6 +1,6 @@
 # Virginia ST-1 worksheet
 
-Version 3
+Version 4
 
 The monthly Virginia ST-1 sales and use tax return from two pasted reports, the TERSE and the AR sales tax by county report.
 
@@ -28,5 +28,4 @@ The order check (check 12) holds 3,000 TERSE lines, 1,500 AR lines and 600 order
 
 Open:
 - A re-paste that lost only its last lines isn't caught (check 15).
-- On CHECKS, check 13's On LOOK words run three lines, but its row shows two. Make the row taller to read the end.
 - Inserting or deleting a column inside ENTRY's list (A to E) moves its headers off their numbers. A column to the right of the list is fine.
