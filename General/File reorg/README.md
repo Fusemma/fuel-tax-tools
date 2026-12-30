@@ -1,6 +1,6 @@
 # File reorg
 
-Version 1
+Version 2
 
 Writes a shared drive's folder tree to a text file on the desktop, to map it before a reorg. It reads names only and never opens a file. A message at the end says where it saved the file.
 
