@@ -1,23 +1,25 @@
-' Version 2
+' Version 3
 ' Two macros for the month end GL.
 '
 ' SortGL is for the AP GL. It sorts the sheet into groups by keyword.
 '   Rows that match nothing stay on top in their original order.
 '   Matched rows move below a gap, one block per group, also in original order.
 '   Then it sums the block on top, with the net (debit minus credit) under the debit column.
-'   Leaves no extra columns behind. Safe to run again on a sheet it already sorted.
+'   Leaves no extra columns behind. On a sheet with sums from an earlier run it stops and changes nothing.
 '
 ' ARGLTotals is for the AR GL. No sorting, just the sums,
-'   with the net (credit minus debit) under the credit column.
+'   with the net (credit minus debit) under the credit column. Run again, it replaces its own sums.
+'   It stops at a blank row or a total formula, and never writes on a cell with something in it.
+'   A total typed as a number counts as a row.
 '
 ' The sums always run from the first row down to the row right above them,
-' so cutting rows out of the block can't stretch them.
+' so cutting rows out of the block can't stretch them. Leave the first row in place, though.
 '
 ' Both work on whatever sheet is active.
 
 Private Const MAKE_BACKUP As Boolean = True    ' copy the sheet first, since a macro can't be undone
 Private Const SHOW_SUMMARY As Boolean = True   ' popup with the counts at the end
-Private Const GAP_ROWS As Long = 10            ' blank rows between the rows that stay and the groups that move
+Private Const GAP_ROWS As Long = 10            ' blank rows between the rows that stay and the groups that move, 3 or more since the sums go there
 Private Const GROUP_GAP_ROWS As Long = 0       ' blank rows between each moved group, 0 for none
 Private Const ADD_TOTALS As Boolean = True     ' after sorting, total the block left on top, AP style
 Private Const HEADER_ROW As Long = 0           ' row with the column names, 0 to search the top 20 rows
@@ -79,7 +81,7 @@ Public Sub SortGL()
     Dim rankArr() As Variant, origArr() As Variant, pairArr() As Variant, isBlank As Boolean
     Dim counts() As Long, unmatched As Long, blanks As Long, moved As Long, above As Long
     Dim ordRank As Long, paired As Long, sure As Long, ambiguous As Long, topEnd As Long, ordStart As Long
-    Dim debCol As Long, credCol As Long, vendCol As Long, bolCol As Long
+    Dim debCol As Long, credCol As Long, vendCol As Long, bolCol As Long, tookOff As Long
     Dim msg As String, totalsMsg As String, oldCalc As XlCalculation
 
     Set ws = ActiveSheet
@@ -92,7 +94,18 @@ Public Sub SortGL()
         Exit Sub
     End If
 
-    If ws.FilterMode Then ws.ShowAllData
+    ' Sums from an earlier run of either macro: stop, before anything changes
+    lastCol = ws.Cells(headerRow, ws.Columns.Count).End(xlToLeft).Column
+    debCol = FindHeaderCol(ws, headerRow, lastCol, DEBIT_HEADER)
+    credCol = FindHeaderCol(ws, headerRow, lastCol, CREDIT_HEADER)
+    If debCol > 0 And credCol > 0 Then r = OwnSumRow(ws, headerRow + 1, ws.UsedRange.Row + ws.UsedRange.Rows.Count - 1, debCol)
+    If r > 0 Then
+        MsgBox "This sheet already has an earlier run's sums on row " & Format$(r, "#,##0") & ". Nothing was changed. " & _
+               "To sort it again, paste the report on a new tab, make any changes you made here again, and run it there.", vbExclamation
+        Exit Sub
+    End If
+
+    ShowAllRows ws
 
     ' Last row and column with anything in them, so no stray column gets left behind
     lastRow = ws.Cells.Find("*", After:=ws.Cells(1, 1), LookIn:=xlFormulas, LookAt:=xlPart, SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
@@ -116,6 +129,23 @@ Public Sub SortGL()
         ActiveSheet.Name = Left$(ws.Name, 19) & " before sort"
         On Error GoTo CleanUp
         ws.Activate
+    End If
+
+    ' Any other total on the sheet comes off, or it would sort in with the rows.
+    ' On a ledger row (more than 4 cells filled) it's an amount, so it stays, as its number.
+    If debCol > 0 And credCol > 0 Then
+        For i = dataRow To lastRow
+            For Each v In Array(debCol, credCol)
+                If IsTotal(ws.Cells(i, v).Formula) Then
+                    If Application.WorksheetFunction.CountA(ws.Range(ws.Cells(i, 1), ws.Cells(i, lastCol))) > 4 Then
+                        ws.Cells(i, v).Value = ws.Cells(i, v).Value
+                    Else
+                        ws.Cells(i, v).ClearContents
+                        tookOff = tookOff + 1
+                    End If
+                End If
+            Next v
+        Next i
     End If
 
     ReDim ruleCol(0 To UBound(ruleList))
@@ -258,6 +288,7 @@ Public Sub SortGL()
     If GAP_ROWS > 0 And unmatched > 0 And moved > 0 Then
         msg = msg & vbCrLf & "Moved rows start at row " & Format$(dataRow + unmatched + GAP_ROWS, "#,##0") & "."
     End If
+    If tookOff > 0 Then msg = msg & vbCrLf & vbCrLf & "Totals that were already on the sheet came off first: " & Format$(tookOff, "#,##0")
     If Len(totalsMsg) > 0 Then msg = msg & vbCrLf & vbCrLf & totalsMsg
     If MAKE_BACKUP Then msg = msg & vbCrLf & vbCrLf & "Original is on the sheet next to this one."
 
@@ -426,6 +457,7 @@ End Function
 ' On a sheet SortGL has already split, only the block on top gets summed.
 Public Sub ARGLTotals()
     Dim summary As String
+    ShowAllRows ActiveSheet
     summary = DoTotals(ActiveSheet, False)
     If SHOW_SUMMARY And Len(summary) > 0 Then MsgBox summary, vbInformation
 End Sub
@@ -434,6 +466,7 @@ End Sub
 Private Function DoTotals(ws As Worksheet, ByVal isAP As Boolean) As String
     Dim headerRow As Long, dataRow As Long, lastRow As Long, lastCol As Long
     Dim debCol As Long, credCol As Long, blockEnd As Long, sumEnd As Long, sumRow As Long, diffRow As Long
+    Dim oldRow As Long, netCol As Long, leftOut As Long, r As Long, f As String
     Dim kind As String, netCell As String, netVal As Double, c As Variant
 
     lastRow = ws.Cells.Find("*", After:=ws.Cells(1, 1), LookIn:=xlFormulas, LookAt:=xlPart, SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
@@ -457,6 +490,29 @@ Private Function DoTotals(ws As Worksheet, ByVal isAP As Boolean) As String
     kind = IIf(isAP, "AP", "AR")
     sumRow = blockEnd + 1
     diffRow = sumRow + 2
+
+    ' Its own old sums and net come off. With anything else where the new ones go, it stops,
+    ' except a check typed beside the net.
+    oldRow = OwnSumRow(ws, dataRow, lastRow, debCol)
+    netCol = IIf(isAP, debCol, credCol)
+    For Each c In Array(debCol, credCol)
+        For r = sumRow To diffRow Step 2
+            f = ws.Cells(r, c).Formula
+            If Len(f) > 0 And Not IsOwn(f, oldRow, debCol, credCol) And (r = sumRow Or c = netCol Or Not IsTotal(f)) Then
+                MsgBox "Nothing was added. Row " & Format$(r, "#,##0") & " already has something where the sums or the net would go. " & _
+                       "Take out everything under the headers that isn't a ledger row (blank rows, totals, the net, a balance you typed), then run it again.", vbExclamation
+                Exit Function
+            End If
+        Next r
+    Next c
+    For r = sumRow To lastRow
+        For Each c In Array(debCol, credCol)
+            If IsOwn(ws.Cells(r, c).Formula, oldRow, debCol, credCol) Then ws.Cells(r, c).ClearContents
+        Next c
+        f = ws.Cells(r, debCol).Formula
+        If Len(f) = 0 Or IsTotal(f) Then f = ws.Cells(r, credCol).Formula
+        If Len(f) > 0 And Not IsTotal(f) Then leftOut = leftOut + 1
+    Next r
 
     For Each c In Array(debCol, credCol)
         If sumEnd < blockEnd Then
@@ -487,6 +543,44 @@ Private Function DoTotals(ws As Worksheet, ByVal isAP As Boolean) As String
                " (" & Format$(sumEnd - dataRow + 1, "#,##0") & " rows) on row " & Format$(sumRow, "#,##0") & "." & vbCrLf
     If sumEnd < blockEnd Then DoTotals = DoTotals & "The " & Format$(blockEnd - sumEnd, "#,##0") & " shaded rows above the sums are left out of it." & vbCrLf
     DoTotals = DoTotals & "Net is in cell " & netCell & ": " & Format$(netVal, "#,##0.00")
+    If leftOut > 0 And Not isAP Then DoTotals = DoTotals & vbCrLf & "Rows under the sums with an amount, not counted: " & Format$(leftOut, "#,##0")
+End Function
+
+' Clears a filter, on the sheet or on a table in it. Nothing to clear is fine.
+Private Sub ShowAllRows(ws As Worksheet)
+    Dim t As ListObject
+    On Error Resume Next
+    ws.ShowAllData
+    For Each t In ws.ListObjects
+        t.AutoFilter.ShowAllData
+    Next t
+End Sub
+
+' A formula with letters in it, like =SUM(D5:D90) or =D9-E9, is a total. =100+50 is an amount.
+Private Function IsTotal(ByVal f As String) As Boolean
+    IsTotal = f Like "=*[A-Z]*"
+End Function
+
+' The row with the sums one of these macros wrote, 0 when there isn't one. Nobody types one that ends like this.
+Private Function OwnSumRow(ws As Worksheet, ByVal dataRow As Long, ByVal lastRow As Long, ByVal debCol As Long) As Long
+    Dim r As Long, d As String
+    d = ColLetter(debCol)
+    For r = dataRow To lastRow
+        If ws.Cells(r, debCol).Formula Like "=SUM(*:INDEX(" & d & ":" & d & ",ROW()-1))" Then
+            OwnSumRow = r
+            Exit Function
+        End If
+    Next r
+End Function
+
+' One of those sums, or the net that goes with the ones on oldRow
+Private Function IsOwn(ByVal f As String, ByVal oldRow As Long, ByVal debCol As Long, ByVal credCol As Long) As Boolean
+    Dim d As String, c As String
+    If oldRow = 0 Then Exit Function
+    d = ColLetter(debCol)
+    c = ColLetter(credCol)
+    IsOwn = f Like "=SUM(*:INDEX(" & d & ":" & d & ",ROW()-1))" Or f Like "=SUM(*:INDEX(" & c & ":" & c & ",ROW()-1))" _
+        Or f = "=" & d & oldRow & "-" & c & oldRow Or f = "=" & c & oldRow & "-" & d & oldRow
 End Function
 
 ' First row in the top 20 that has both amount columns
@@ -513,7 +607,7 @@ Private Function FirstDataRow(ws As Worksheet, ByVal headerRow As Long, ByVal la
     Next c
 End Function
 
-' Last row of the first solid block: stops at a blank row, at a gap, or at totals from an earlier run
+' Last row of the first solid block: stops at a blank row, at a gap, or at a total
 Private Function BlockEndRow(ws As Worksheet, ByVal dataRow As Long, ByVal lastRow As Long, ByVal lastCol As Long, ByVal debCol As Long, ByVal credCol As Long, ByRef cleanEnd As Long) As Long
     Dim r As Long, c As Long, filled As Boolean, vals As Variant, forms As Variant, shade As Long
     vals = ws.Range(ws.Cells(dataRow, 1), ws.Cells(lastRow, lastCol)).Value
@@ -525,8 +619,8 @@ Private Function BlockEndRow(ws As Worksheet, ByVal dataRow As Long, ByVal lastR
     End If
     cleanEnd = 0
     For r = 1 To lastRow - dataRow + 1
-        ' A sum from an earlier run ends the block
-        If Left$(CStr(forms(r, debCol)), 1) = "=" Or Left$(CStr(forms(r, credCol)), 1) = "=" Then Exit For
+        ' A total ends the block
+        If IsTotal(CStr(forms(r, debCol))) Or IsTotal(CStr(forms(r, credCol))) Then Exit For
         filled = False
         For c = 1 To lastCol
             If IsError(vals(r, c)) Then
