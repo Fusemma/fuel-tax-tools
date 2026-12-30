@@ -2,7 +2,7 @@
 
 Version 5
 
-The monthly Georgia sales tax returns, off-road and on-road, in one workbook. Paste in the month's two reports. Every county's rate comes from the state's ST-3 import template, so no rate is typed. Make the state's files fills the state's import file for each return.
+The monthly Georgia sales tax returns, off-road and on-road, in one workbook. Paste in the month's two reports. Every county's rate and state code come from the state's ST-3 import template, so neither is typed: pick the new template with Get rates each quarter. Make the state's files fills the state's import file for each return.
 
 The steps are on RECAP, under the two buttons. REVIEW holds the month's checks, and a LOOK line there says what to do. The READ ME tab says what each tab is for, and has the rates and notes.
 
