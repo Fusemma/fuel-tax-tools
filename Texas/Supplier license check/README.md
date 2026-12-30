@@ -1,6 +1,6 @@
 # Supplier license check
 
-Version 1
+Version 2
 
 For a Texas file that may only hold sellers licensed as a supplier. It reads the state's list of licensed fuels taxpayers, permitted-fuels-taxpayers.csv, which the state updates nightly. Each line whose seller holds no supplier license for that fuel, diesel or gasoline, moves below the lines to keep, under a banner, for you to check and delete. It works on a copy of the sheet, named with SUPPLIERS on the end, so the original isn't changed. The note at the top of SupplierLicenseCheck.bas says where to get the list and what it asks for.
 

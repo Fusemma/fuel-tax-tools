@@ -1,10 +1,10 @@
-' Version 1
+' Version 2
 ' For the Mississippi return. The site doesn't take every city we deliver to,
 ' so this changes each city on the list below to the closest city it does take.
 '
 ' It looks only in the Ship To City column, and only at a cell that is the
 ' whole city name, so a city name inside a customer or street name is left alone.
-' Works on whatever sheet is active. Tells you what it changed at the end.
+' Works on whatever sheet is active, and clears a filter left on it. Tells you what it changed at the end.
 
 Option Explicit
 
@@ -47,12 +47,13 @@ Public Sub ReplaceMSCities()
         Exit Sub
     End If
 
+    If ws.FilterMode Then ws.ShowAllData
     lastRow = ws.Cells(ws.Rows.Count, col).End(xlUp).Row
     If lastRow > hdrRow Then
         Application.ScreenUpdating = False
         For Each c In ws.Range(ws.Cells(hdrRow + 1, col), ws.Cells(lastRow, col)).Cells
             If Not IsError(c.Value) Then
-                key = Trim$(CStr(c.Value))
+                key = Application.Trim(CStr(c.Value))        ' two spaces inside a name count as one
                 If swaps.Exists(key) Then
                     c.Value = swaps(key)
                     counts(key) = counts(key) + 1
@@ -77,7 +78,7 @@ End Sub
 
 ' Adds one city to the list.
 Private Sub Swap(ByVal fromCity As String, ByVal toCity As String)
-    swaps(Trim$(fromCity)) = Trim$(toCity)
+    swaps(Application.Trim(fromCity)) = Trim$(toCity)
 End Sub
 
 ' Finds the city column in the top 20 rows.
