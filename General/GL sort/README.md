@@ -1,6 +1,6 @@
 # GL sort
 
-Version 1
+Version 2
 
 Two macros for the month-end general ledger. SortGL sorts and totals the AP GL. ARGLTotals totals the AR GL. Each works on the sheet that's open.
 

@@ -1,4 +1,4 @@
-' Version 1
+' Version 2
 Option Explicit
 
 '==================================================================
@@ -192,6 +192,7 @@ Public Function RunCheck(ByVal src As Worksheet, ByVal idCol As Long, ByVal star
     Else
         Set ws = src
     End If
+    If ws.FilterMode Then ws.ShowAllData        ' a filter would hide rows from the rest
 
     '--- trim trailing Grand Total / blank rows -------------------
     lastRow = LastUsedRow(ws)

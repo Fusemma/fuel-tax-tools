@@ -1,6 +1,6 @@
 # City replace
 
-Version 1
+Version 2
 
 The Mississippi site doesn't take every city we deliver to. This macro changes each city on its list, in the TERSE's Ship To City column, to the closest city the site takes. It changes only a cell that is the whole city name. At the end it says how many rows it changed, city by city.
 
