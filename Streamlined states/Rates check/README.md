@@ -1,6 +1,6 @@
 # Streamlined rates check
 
-Version 3
+Version 4
 
 Four workbooks, one for each Streamlined state you watch: SST Rates Check OH, WA, NE and OK. Each shows what changed in its state's sales tax rates since its last file. The place names inside come from the Census and state lists.
 
